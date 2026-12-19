@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SOS-Link | Field Medic Unit</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><span class="dot" id="mDot"></span> FIELD MEDIC #1</div>
+    <span class="pill live" id="mCount">0 Active</span>
+  </div>
+
+  <div class="container narrow">
+    <div id="medicFeed"><p class="meta">No active emergencies. Standing by for dispatch...</p></div>
+  </div>
+
+  <script>
+    let tickets = [];
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+    function render() {
+      const active = tickets.filter(t => t.status !== 'RESOLVED');
+      document.getElementById('mCount').textContent = active.length + ' Active';
+      document.getElementById('mDot').className = active.length ? 'dot alert' : 'dot';
+      const el = document.getElementById('medicFeed');
+      if (!active.length) {
+        el.innerHTML = '<div class="card"><p class="meta">All clear. Standing by for incoming SOS alerts...</p></div>';
+        return;
+      }
+      el.innerHTML = active.map(t => {
+        const pCls = t.priority.startsWith('P1') ? 'p1' : (t.priority.startsWith('P2') ? 'p2' : 'p3');
+        return `<div class="ticket ${pCls}">
+          <div class="ticket-head">
+            <span class="badge b-${pCls}">${esc(t.priority)}</span>
+            <span class="badge b-${t.status.toLowerCase()}">${esc(t.status)}</span>
+          </div>
+          <div style="font-size:1.05rem;font-weight:800;margin:4px 0;">#${t.id} ${esc(t.category)} — ${esc(t.location)}</div>
+          <div class="meta">Caller: ${esc(t.name)} (${esc(t.time)})</div>
+          <div style="margin-top:6px;">${esc(t.details || 'No details.')}</div>
+          <div class="actions">
+            ${t.status === 'OPEN' ? `<button class="btn btn-full" onclick="act(${t.id},'DISPATCHED')">DISPATCH / EN ROUTE</button>` : ''}
+            <button class="btn btn-green btn-full" onclick="act(${t.id},'RESOLVED')">MARK RESCUED / CLEAR BEACON</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    async function act(id, status) {
+      await fetch(`/api/sos/${id}/status`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({status})
+      });
+    }
+    function connectWS() {
+      const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+      ws.onmessage = ev => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'init') { tickets = msg.tickets || []; render(); }
+        else if (msg.type === 'new_sos') { tickets.unshift(msg.ticket); render(); }
+        else if (msg.type === 'update_sos') {
+          const i = tickets.findIndex(t => t.id === msg.ticket.id);
+          if (i >= 0) tickets[i] = msg.ticket;
+          render();
+        } else if (msg.type === 'reset') { tickets = []; render(); }
+      };
+      ws.onclose = () => setTimeout(connectWS, 2000);
+    }
+    connectWS();
+  </script>
+</body>
+</html>

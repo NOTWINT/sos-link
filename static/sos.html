@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SOS-Link | Offline Emergency Portal</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><span class="dot alert"></span> SOS-LINK</div>
+    <span class="pill live" id="connPill">OFFLINE MESH ACTIVE</span>
+  </div>
+
+  <div class="broadcast-banner" id="banner">
+    <span id="bannerText"></span>
+    <span id="bannerTime" style="font-size:0.78rem;opacity:0.85;"></span>
+  </div>
+
+  <div class="container narrow">
+    <div class="tabs">
+      <button class="btn btn-red" id="tabSos" onclick="showTab('sos')">Send SOS</button>
+      <button class="btn btn-ghost" id="tabAid" onclick="showTab('aid')">Offline First-Aid AI</button>
+    </div>
+
+    <!-- Live tracker for this citizen's submitted SOS -->
+    <div class="card" id="myTicketBox" style="display:none;border-color:#3b82f6;">
+      <h2>Your Active SOS <span class="badge" id="myStatus">OPEN</span></h2>
+      <div id="myDetails" class="meta"></div>
+    </div>
+
+    <!-- TAB 1: SOS FORM -->
+    <div class="card" id="panelSos">
+      <h2>Emergency Distress Signal</h2>
+      <label>Select Emergency Type</label>
+      <div class="chips" id="catChips">
+        <button type="button" class="chip active" onclick="pickCat(this,'Medical')">Medical</button>
+        <button type="button" class="chip" onclick="pickCat(this,'Trapped')">Trapped</button>
+        <button type="button" class="chip" onclick="pickCat(this,'Fire')">Fire</button>
+        <button type="button" class="chip" onclick="pickCat(this,'Food / Water')">Food / Water</button>
+      </div>
+
+      <label>Your Name (Optional)</label>
+      <input id="name" placeholder="e.g., Rahul Sharma">
+
+      <label>Exact Location *</label>
+      <input id="location" placeholder="e.g., Block B, 2nd Floor, Room 204">
+
+      <label>What happened? (Used for AI Triage)</label>
+      <textarea id="details" rows="3" placeholder="e.g., Heavy bleeding on arm, 2 people here..."></textarea>
+
+      <button class="btn btn-red btn-full" onclick="submitSOS()">SEND EMERGENCY SOS</button>
+      <div id="sosMsg" class="meta" style="margin-top:10px;text-align:center;"></div>
+    </div>
+
+    <!-- TAB 2: OFFLINE FIRST AID -->
+    <div class="card" id="panelAid" style="display:none;">
+      <h2>Offline First-Aid &amp; Disaster Guide</h2>
+      <p class="meta">Works with zero internet. Instant verified NDMA/Red Cross action cards + local AI.</p>
+      <div class="chips">
+        <button class="chip" onclick="quickAid('Severe bleeding from deep cut')">Bleeding</button>
+        <button class="chip" onclick="quickAid('Fire burn on hand')">Burns</button>
+        <button class="chip" onclick="quickAid('Person unconscious not breathing CPR')">CPR</button>
+        <button class="chip" onclick="quickAid('Snakebite first aid')">Snakebite</button>
+        <button class="chip" onclick="quickAid('Earthquake safety steps')">Earthquake</button>
+        <button class="chip" onclick="quickAid('Electric shock wire')">Electric Shock</button>
+      </div>
+      <label>Describe emergency (English or Hinglish)</label>
+      <input id="aidQuery" placeholder="e.g., haath jal gaya kya karein / someone choking">
+      <button class="btn btn-full" onclick="askAid()">GET EMERGENCY STEPS</button>
+      <div id="aidResult"></div>
+    </div>
+  </div>
+
+  <script>
+    let selectedCat = 'Medical';
+    let myTicketId = Number(localStorage.getItem('sos_ticket_id') || 0);
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function showTab(t) {
+      document.getElementById('panelSos').style.display = t === 'sos' ? 'block' : 'none';
+      document.getElementById('panelAid').style.display = t === 'aid' ? 'block' : 'none';
+      document.getElementById('tabSos').className = t === 'sos' ? 'btn btn-red' : 'btn btn-ghost';
+      document.getElementById('tabAid').className = t === 'aid' ? 'btn' : 'btn btn-ghost';
+    }
+
+    function pickCat(el, cat) {
+      selectedCat = cat;
+      document.querySelectorAll('#catChips .chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function renderMyTicket(t) {
+      if (!t || t.id !== myTicketId) return;
+      const box = document.getElementById('myTicketBox');
+      const st = document.getElementById('myStatus');
+      box.style.display = 'block';
+      const label = t.status === 'DISPATCHED' ? 'RESCUE TEAM EN ROUTE' : t.status;
+      st.textContent = label;
+      st.className = 'badge b-' + t.status.toLowerCase();
+      document.getElementById('myDetails').innerHTML =
+        `Ticket #${t.id} • <b>${esc(t.priority)}</b> • ${esc(t.category)} at ${esc(t.location)}`;
+    }
+
+    function showBanner(data) {
+      const b = document.getElementById('banner');
+      if (!data || !data.message) { b.classList.remove('show'); return; }
+      document.getElementById('bannerText').textContent = 'BROADCAST: ' + data.message;
+      document.getElementById('bannerTime').textContent = data.time || '';
+      b.classList.add('show');
+    }
+
+    async function submitSOS() {
+      const location = document.getElementById('location').value.trim();
+      if (!location) { document.getElementById('sosMsg').textContent = 'Please enter your location first.'; return; }
+      const payload = {
+        name: document.getElementById('name').value.trim(),
+        location,
+        category: selectedCat,
+        details: document.getElementById('details').value.trim()
+      };
+      const res = await fetch('/api/sos', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.ok) {
+        myTicketId = data.ticket.id;
+        localStorage.setItem('sos_ticket_id', myTicketId);
+        renderMyTicket(data.ticket);
+        document.getElementById('sosMsg').textContent = 'SOS transmitted to Command Center! Stay on this page for rescue updates.';
+        document.getElementById('details').value = '';
+      }
+    }
+
+    function quickAid(q) {
+      document.getElementById('aidQuery').value = q;
+      askAid();
+    }
+
+    async function askAid() {
+      const q = document.getElementById('aidQuery').value.trim();
+      if (!q) return;
+      const out = document.getElementById('aidResult');
+      out.innerHTML = '<p class="meta" style="margin-top:12px;">Checking verified offline protocols &amp; local AI...</p>';
+      try {
+        const res = await fetch('/api/firstaid', {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({query: q})
+        });
+        const data = await res.json();
+        let html = '';
+        if (data.protocol) {
+          const p = data.protocol;
+          html += `<div class="protocol-box">
+            <h3>VERIFIED PROTOCOL: ${esc(p.title)}</h3>
+            <ol>${p.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+            <div class="donts"><b>AVOID:</b> ${p.donts.map(esc).join(' • ')}</div>
+          </div>`;
+        }
+        if (data.ai_reply) {
+          html += `<div class="ai-box"><b>OFFLINE AI ASSISTANT:</b>\n${esc(data.ai_reply)}</div>`;
+        } else if (!data.protocol) {
+          html += `<div class="ai-box">No exact protocol matched. Stay calm, move to a safe area, and submit an SOS ticket with your location.</div>`;
+        }
+        out.innerHTML = html;
+      } catch (e) {
+        out.innerHTML = '<p class="meta">Connection hiccup—please try again.</p>';
+      }
+    }
+
+    function connectWS() {
+      const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+      ws.onmessage = ev => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'init') {
+          showBanner(msg.broadcast);
+          const mine = (msg.tickets || []).find(t => t.id === myTicketId);
+          if (mine) renderMyTicket(mine);
+        } else if (msg.type === 'update_sos') {
+          renderMyTicket(msg.ticket);
+        } else if (msg.type === 'broadcast') {
+          showBanner(msg.data);
+        } else if (msg.type === 'reset') {
+          localStorage.removeItem('sos_ticket_id');
+          myTicketId = 0;
+          document.getElementById('myTicketBox').style.display = 'none';
+          showBanner(null);
+        }
+      };
+      ws.onclose = () => setTimeout(connectWS, 2000);
+    }
+    connectWS();
+  </script>
+</body>
+</html>

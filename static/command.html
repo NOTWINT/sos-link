@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SOS-Link | Command Center</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><span class="dot" id="statusDot"></span> SOS-LINK COMMAND CENTER</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <span class="pill live">ZERO-INTERNET MESH</span>
+      <button class="btn btn-ghost" id="sirenBtn" onclick="toggleSiren()">Siren: OFF (Click to Arm)</button>
+      <button class="btn btn-red" onclick="resetDemo()">Reset Demo</button>
+    </div>
+  </div>
+
+  <div class="broadcast-banner" id="banner">
+    <span id="bannerText"></span>
+    <span id="bannerTime" style="font-size:0.8rem;"></span>
+  </div>
+
+  <div class="container">
+    <div class="stats-row">
+      <div class="stat"><div class="num" id="statDevices">0</div><div class="lbl">Live Connections</div></div>
+      <div class="stat"><div class="num" style="color:var(--red);" id="statOpen">0</div><div class="lbl">Open SOS Alerts</div></div>
+      <div class="stat"><div class="num" style="color:var(--green);" id="statResolved">0</div><div class="lbl">Resolved</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Live Distress Feed (Auto-Triaged) <span class="pill" id="feedCount">0 tickets</span></h2>
+        <div id="ticketList"><p class="meta">Standing by... Connect any phone to EMERGENCY-SOS-HUB or trigger Arduino Nano D2.</p></div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>Mass Offline Broadcast</h2>
+          <p class="meta">Pushes an instant emergency banner to every connected phone simultaneously.</p>
+          <textarea id="bcMsg" rows="3" placeholder="e.g., Safe drinking water &amp; medics available at Main Gate."></textarea>
+          <button class="btn btn-red btn-full" onclick="sendBroadcast()">BLAST TO ALL PHONES</button>
+          <div class="chips" style="margin-top:10px;">
+            <button class="chip" onclick="quickBC('Safe drinking water arrived at Main Gate.')">Water Drop</button>
+            <button class="chip" onclick="quickBC('Aftershock warning: stay in open ground.')">Aftershock</button>
+            <button class="chip" onclick="quickBC('Medical relief camp open at Auditorium.')">Medic Camp</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Hardware &amp; Network Nodes</h2>
+          <p class="meta"><b>Wi-Fi AP:</b> EMERGENCY-SOS-HUB (ESP32)</p>
+          <p class="meta"><b>Command Host:</b> http://192.168.4.50/command</p>
+          <p class="meta"><b>Field Medic App:</b> http://192.168.4.50/medic</p>
+          <p class="meta"><b>Arduino Beacon:</b> Auto Morse SOS on Open Alert</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allTickets = [];
+    let sirenArmed = false;
+    let audioCtx = null;
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function toggleSiren() {
+      sirenArmed = !sirenArmed;
+      if (sirenArmed && !audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const btn = document.getElementById('sirenBtn');
+      btn.textContent = sirenArmed ? 'Siren: ARMED' : 'Siren: OFF (Click to Arm)';
+      btn.className = sirenArmed ? 'btn btn-amber' : 'btn btn-ghost';
+      if (sirenArmed) playBeep();
+    }
+
+    function playBeep() {
+      if (!sirenArmed || !audioCtx) return;
+      [880, 660, 880].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = freq;
+        gain.gain.value = 0.08;
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + i * 0.16);
+        osc.stop(audioCtx.currentTime + i * 0.16 + 0.12);
+      });
+    }
+
+    function showBanner(data) {
+      const b = document.getElementById('banner');
+      if (!data || !data.message) { b.classList.remove('show'); return; }
+      document.getElementById('bannerText').textContent = 'ACTIVE BROADCAST: ' + data.message;
+      document.getElementById('bannerTime').textContent = data.time || '';
+      b.classList.add('show');
+    }
+
+    function renderTickets() {
+      const openCount = allTickets.filter(t => t.status === 'OPEN').length;
+      const resCount = allTickets.filter(t => t.status === 'RESOLVED').length;
+      document.getElementById('statOpen').textContent = openCount;
+      document.getElementById('statResolved').textContent = resCount;
+      document.getElementById('feedCount').textContent = allTickets.length + ' tickets';
+      document.getElementById('statusDot').className = openCount > 0 ? 'dot alert' : 'dot';
+
+      const list = document.getElementById('ticketList');
+      if (!allTickets.length) {
+        list.innerHTML = '<p class="meta">Standing by... Connect any phone to EMERGENCY-SOS-HUB or trigger Arduino Nano D2.</p>';
+        return;
+      }
+      list.innerHTML = allTickets.map(t => {
+        const pCls = t.priority.startsWith('P1') ? 'p1' : (t.priority.startsWith('P2') ? 'p2' : 'p3');
+        const rCls = t.status === 'RESOLVED' ? ' resolved' : '';
+        return `<div class="ticket ${pCls}${rCls}">
+          <div class="ticket-head">
+            <div>
+              <span class="badge b-${pCls}">${esc(t.priority)}</span>
+              <span class="badge b-${t.status.toLowerCase()}">${esc(t.status)}</span>
+              <b>#${t.id} ${esc(t.category)}</b>
+            </div>
+            <span class="meta">${esc(t.time)} • ${esc(t.source)}</span>
+          </div>
+          <div><b>Location:</b> ${esc(t.location)} &nbsp;|&nbsp; <b>Caller:</b> ${esc(t.name)}</div>
+          <div class="meta">${esc(t.details || 'No extra details provided.')}</div>
+          <div class="actions">
+            ${t.status === 'OPEN' ? `<button class="btn" onclick="setStatus(${t.id},'DISPATCHED')">Dispatch Team</button>` : ''}
+            ${t.status !== 'RESOLVED' ? `<button class="btn btn-green" onclick="setStatus(${t.id},'RESOLVED')">Mark Resolved</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    async function setStatus(id, status) {
+      await fetch(`/api/sos/${id}/status`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({status})
+      });
+    }
+
+    function quickBC(text) {
+      document.getElementById('bcMsg').value = text;
+      sendBroadcast();
+    }
+
+    async function sendBroadcast() {
+      const msg = document.getElementById('bcMsg').value.trim();
+      if (!msg) return;
+      await fetch('/api/broadcast', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message: msg})
+      });
+      document.getElementById('bcMsg').value = '';
+    }
+
+    async function resetDemo() {
+      await fetch('/api/reset', {method: 'POST'});
+    }
+
+    function connectWS() {
+      const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+      ws.onmessage = ev => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'init') {
+          allTickets = msg.tickets || [];
+          document.getElementById('statDevices').textContent = msg.connected || 0;
+          showBanner(msg.broadcast);
+          renderTickets();
+        } else if (msg.type === 'stats') {
+          document.getElementById('statDevices').textContent = msg.connected || 0;
+        } else if (msg.type === 'new_sos') {
+          allTickets.unshift(msg.ticket);
+          playBeep();
+          renderTickets();
+        } else if (msg.type === 'update_sos') {
+          const i = allTickets.findIndex(t => t.id === msg.ticket.id);
+          if (i >= 0) allTickets[i] = msg.ticket;
+          renderTickets();
+        } else if (msg.type === 'broadcast') {
+          showBanner(msg.data);
+        } else if (msg.type === 'reset') {
+          allTickets = [];
+          showBanner(null);
+          renderTickets();
+        }
+      };
+      ws.onclose = () => setTimeout(connectWS, 2000);
+    }
+    connectWS();
+  </script>
+</body>
+</html>

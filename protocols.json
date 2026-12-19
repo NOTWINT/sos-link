@@ -1,0 +1,182 @@
+[
+  {
+    "id": "bleeding",
+    "title": "Severe Bleeding Control",
+    "keywords": ["bleed", "bleeding", "blood", "cut", "wound", "khoon", "kat"],
+    "steps": [
+      "Apply firm, continuous direct pressure on the wound using a clean cloth or bandage.",
+      "If blood soaks through, place another cloth on top—do NOT remove the first layer.",
+      "Keep the injured person lying down and elevate the limb if no fracture is suspected.",
+      "Use a tight bandage above the wound only if life-threatening limb bleeding will not stop."
+    ],
+    "donts": ["Do not pull out embedded glass, metal, or debris from the wound.", "Do not apply dirt, coffee, or home powders."]
+  },
+  {
+    "id": "burns",
+    "title": "Fire & Thermal Burns",
+    "keywords": ["burn", "fire", "scald", "flame", "jal", "jalna", "aag"],
+    "steps": [
+      "Move the person away from heat and cool the burn under clean, cool running water for 15 to 20 minutes.",
+      "Gently remove rings, watches, or tight clothing near the burn before swelling starts.",
+      "Cover the cooled burn loosely with a clean non-fluffy cloth or sterile dressing.",
+      "Keep the person warm and watch for signs of shock (pale skin, rapid shallow breathing)."
+    ],
+    "donts": ["Never apply ice, toothpaste, butter, ghee, or oil to a burn.", "Never pop blisters or peel off stuck clothing."]
+  },
+  {
+    "id": "cpr",
+    "title": "Unconscious / Not Breathing (CPR)",
+    "keywords": ["cpr", "unconscious", "breathing", "heart", "pulse", "faint", "behosh", "saans"],
+    "steps": [
+      "Tap shoulders firmly and shout to check responsiveness; check for normal breathing for up to 10 seconds.",
+      "If not breathing normally, place the heel of one hand on the center of the chest and interlock the other hand on top.",
+      "Push hard and fast at 100 to 120 compressions per minute (about 5 cm deep), letting the chest rise fully.",
+      "Continue non-stop until professional rescue arrives or the person begins breathing normally."
+    ],
+    "donts": ["Do not give water or food to an unconscious or semi-conscious person.", "Do not stop compressions for more than 10 seconds."]
+  },
+  {
+    "id": "choking",
+    "title": "Choking (Airway Blocked)",
+    "keywords": ["choke", "choking", "swallow", "throat", "gala", "atak"],
+    "steps": [
+      "If the person can cough forcefully, encourage them to keep coughing.",
+      "If they cannot speak or cough, lean them forward and give 5 firm back blows between the shoulder blades.",
+      "If still blocked, stand behind them, place a fist just above the navel, and give 5 sharp inward-and-upward abdominal thrusts.",
+      "Alternate 5 back blows and 5 abdominal thrusts until the object comes out."
+    ],
+    "donts": ["Do not blind-sweep fingers down the throat.", "Do not give water while the airway is blocked."]
+  },
+  {
+    "id": "fracture",
+    "title": "Suspected Fracture / Broken Bone",
+    "keywords": ["fracture", "broken", "bone", "leg", "arm", "sprain", "haddi", "toot"],
+    "steps": [
+      "Keep the injured limb completely still in the exact position you found it.",
+      "Support and immobilize the area using a makeshift splint (rolled newspaper, cardboard, or stick) padded with cloth.",
+      "Tie the splint gently above and below the injury—never directly over the break.",
+      "Apply a wrapped cold pack to reduce swelling and check fingers or toes for warmth."
+    ],
+    "donts": ["Never try to straighten or push a bone back into place.", "Do not move someone with suspected neck or spine pain unless in immediate danger."]
+  },
+  {
+    "id": "electrocution",
+    "title": "Electric Shock / Live Wire",
+    "keywords": ["electric", "shock", "wire", "current", "bijli", "karant"],
+    "steps": [
+      "Disconnect the main power switch or breaker FIRST before approaching the victim.",
+      "If power cannot be shut off, push the wire away using a completely dry wooden stick, rubber mat, or plastic object.",
+      "Once safely disconnected, check breathing and start CPR immediately if they are not breathing.",
+      "Cover any electrical entry or exit burn marks with a dry, clean cloth."
+    ],
+    "donts": ["Never touch the victim with bare hands while they are still in contact with power.", "Never use water or wet objects near live wires."]
+  },
+  {
+    "id": "snakebite",
+    "title": "Snakebite Protocol (NDMA)",
+    "keywords": ["snake", "bite", "venom", "saamp", "kata"],
+    "steps": [
+      "Keep the victim calm and completely still—panic and walking speed up venom spread.",
+      "Immobilize the bitten limb with a loose splint at or slightly below heart level.",
+      "Remove rings, anklets, or tight clothes before swelling begins.",
+      "Flag P1 Critical immediately for transport to the nearest hospital with anti-snake venom (ASV)."
+    ],
+    "donts": ["Do NOT cut the wound, suck out venom, or tie a tight tourniquet.", "Do NOT apply herbs, ice, or electric shock."]
+  },
+  {
+    "id": "earthquake",
+    "title": "Earthquake Safety (Drop, Cover, Hold)",
+    "keywords": ["earthquake", "quake", "tremor", "collapse", "trapped", "bhukamp", "malba"],
+    "steps": [
+      "During shaking: DROP to hands and knees, take COVER under a sturdy table, and HOLD ON until shaking stops.",
+      "Stay away from glass windows, mirrors, bookshelves, and exterior walls.",
+      "After shaking stops, evacuate calmly via stairs to an open area away from buildings and power lines.",
+      "If trapped under debris, cover your mouth with cloth and tap on pipes or walls instead of shouting nonstop."
+    ],
+    "donts": ["Never use elevators during or after an earthquake.", "Do not light matches or lighters in case of a gas leak."]
+  },
+  {
+    "id": "flood",
+    "title": "Flood & Waterlogging Safety",
+    "keywords": ["flood", "water", "drown", "rain", "baadh", "paani", "doob"],
+    "steps": [
+      "Move immediately to higher floors or elevated ground; switch off main household electricity and gas.",
+      "Drink only boiled, chlorinated, or sealed bottled water to prevent waterborne infections.",
+      "Keep emergency documents, medicines, and phones in waterproof plastic bags.",
+      "Signal rescue teams from a visible roof or window using a torch, bright cloth, or whistle."
+    ],
+    "donts": ["Never walk or drive through moving floodwater—just 15 cm of fast water can knock you down.", "Avoid touching wet switches or fallen electric poles."]
+  },
+  {
+    "id": "heatstroke",
+    "title": "Heatstroke & Severe Dehydration",
+    "keywords": ["heat", "stroke", "sun", "dehydration", "dizzy", "loo", "garmi", "chakkar"],
+    "steps": [
+      "Move the person to shade or a cool ventilated area and loosen tight clothing.",
+      "Cool them rapidly by sponging with cool water and fanning—focus on neck, armpits, and groin.",
+      "If fully awake and alert, give small sips of ORS or cool salted water.",
+      "If confused, vomiting, or unconscious, treat as P1 Critical and keep cooling continuously."
+    ],
+    "donts": ["Do not give fluids if the person is drowsy or unconscious.", "Avoid caffeinated or very sugary drinks."]
+  },
+  {
+    "id": "smoke",
+    "title": "Smoke Inhalation / Fire Escape",
+    "keywords": ["smoke", "gas", "suffocate", "cough", "dhua", "dum"],
+    "steps": [
+      "Stay low to the ground where air is cleaner and crawl toward the nearest exit.",
+      "Cover nose and mouth with a damp cloth if available.",
+      "Test closed doors with the back of your hand before opening—if hot, find another exit.",
+      "Once in fresh air, sit the person upright, loosen neck clothing, and monitor breathing."
+    ],
+    "donts": ["Never stand upright in thick smoke.", "Never go back inside a burning building for belongings."]
+  },
+  {
+    "id": "nosebleed",
+    "title": "Nosebleed Control",
+    "keywords": ["nose", "nosebleed", "nakseer", "naak"],
+    "steps": [
+      "Sit upright and lean slightly FORWARD so blood drains out rather than down the throat.",
+      "Pinch the soft lower part of the nose firmly for 10 continuous minutes while breathing through the mouth.",
+      "Apply a cool damp cloth across the bridge of the nose.",
+      "Seek medical help if bleeding lasts longer than 20 minutes or followed a head injury."
+    ],
+    "donts": ["Do not tilt the head backward.", "Do not stuff cotton or tissue deep inside the nostrils."]
+  },
+  {
+    "id": "headinjury",
+    "title": "Head Injury / Concussion",
+    "keywords": ["head", "concussion", "skull", "sir", "chot", "vomit"],
+    "steps": [
+      "Keep the person seated or lying flat with head and shoulders slightly raised; minimize neck movement.",
+      "Apply gentle pressure around (not directly over) any bleeding scalp wound with clean cloth.",
+      "Watch closely for red flags: repeated vomiting, unequal pupils, slurred speech, drowsiness, or seizures.",
+      "Escalate immediately to P1 Critical if any red flag appears."
+    ],
+    "donts": ["Never leave a head-injured person alone.", "Do not give painkillers or sedatives before medical check."]
+  },
+  {
+    "id": "hypothermia",
+    "title": "Cold Exposure / Hypothermia",
+    "keywords": ["cold", "shiver", "freeze", "hypothermia", "thand", "kaanp"],
+    "steps": [
+      "Move the person into a dry shelter out of wind and remove wet clothing gently.",
+      "Warm the center of the body first (chest, neck, head) using dry blankets, jackets, or body heat.",
+      "If fully conscious, offer warm sweet drinks like tea or warm water.",
+      "Handle gently—rough movement can stress a very cold heart."
+    ],
+    "donts": ["Never rub frozen limbs vigorously or use direct scalding hot water.", "Never give alcohol."]
+  },
+  {
+    "id": "water_shelter",
+    "title": "Food, Water & Shelter Emergency",
+    "keywords": ["food", "water", "hungry", "thirsty", "shelter", "khana", "pani", "madad"],
+    "steps": [
+      "Submit an SOS ticket selecting 'Food / Water' with your exact floor, room, and headcount.",
+      "Conserve phone battery: turn on Airplane Mode (keep Wi-Fi on for SOS-Link) and lower screen brightness.",
+      "Ration existing clean water in small sips rather than gulping large amounts at once.",
+      "Watch the red Broadcast Banner on this portal for relief supply drop locations."
+    ],
+    "donts": ["Do not drink stagnant floodwater or water with a chemical/fuel smell.", "Do not wander alone into damaged structures."]
+  }
+]
