@@ -8,66 +8,178 @@
 </head>
 <body>
   <div class="topbar">
-    <div class="brand"><span class="dot alert"></span> SOS-LINK</div>
-    <span class="pill live" id="connPill">OFFLINE MESH ACTIVE</span>
+    <div class="brand">
+      <span class="dot alert"></span>
+      <span>SOS-LINK</span>
+      <span class="brand-sub">CITIZEN PORTAL</span>
+    </div>
+    <span class="pill live" id="connPill">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+        <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+        <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+        <circle cx="12" cy="20" r="1"></circle>
+      </svg>
+      <span>OFFLINE MESH ACTIVE</span>
+    </span>
   </div>
 
   <div class="broadcast-banner" id="banner">
-    <span id="bannerText"></span>
-    <span id="bannerTime" style="font-size:0.78rem;opacity:0.85;"></span>
+    <div class="broadcast-left">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <span id="bannerText"></span>
+    </div>
+    <span class="broadcast-time" id="bannerTime"></span>
   </div>
 
   <div class="container narrow">
     <div class="tabs">
-      <button class="btn btn-red" id="tabSos" onclick="showTab('sos')">Send SOS</button>
-      <button class="btn btn-ghost" id="tabAid" onclick="showTab('aid')">Offline First-Aid AI</button>
+      <button class="btn btn-red" id="tabSos" onclick="showTab('sos')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>Send SOS</span>
+      </button>
+      <button class="btn btn-ghost" id="tabAid" onclick="showTab('aid')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 6v12"></path>
+          <path d="M6 12h12"></path>
+          <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+        </svg>
+        <span>Offline First-Aid AI</span>
+      </button>
     </div>
 
     <!-- Live tracker for this citizen's submitted SOS -->
-    <div class="card" id="myTicketBox" style="display:none;border-color:#3b82f6;">
-      <h2>Your Active SOS <span class="badge" id="myStatus">OPEN</span></h2>
+    <div class="card" id="myTicketBox" style="display:none;border-color:var(--cyan);">
+      <div class="card-head">
+        <h2>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          <span>Your Active SOS</span>
+        </h2>
+        <span class="badge" id="myStatus">OPEN</span>
+      </div>
       <div id="myDetails" class="meta"></div>
+      <div class="stepper">
+        <div class="step" id="stepSent">1. SENT</div>
+        <div class="step" id="stepDispatched">2. DISPATCHED</div>
+        <div class="step" id="stepRescued">3. RESCUED</div>
+      </div>
     </div>
 
     <!-- TAB 1: SOS FORM -->
     <div class="card" id="panelSos">
-      <h2>Emergency Distress Signal</h2>
-      <label>Select Emergency Type</label>
-      <div class="chips" id="catChips">
-        <button type="button" class="chip active" onclick="pickCat(this,'Medical')">Medical</button>
-        <button type="button" class="chip" onclick="pickCat(this,'Trapped')">Trapped</button>
-        <button type="button" class="chip" onclick="pickCat(this,'Fire')">Fire</button>
-        <button type="button" class="chip" onclick="pickCat(this,'Food / Water')">Food / Water</button>
+      <div class="card-head">
+        <h2>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <span>Emergency Distress Signal</span>
+        </h2>
+        <span class="pill">AUTO-TRIAGE</span>
       </div>
 
-      <label>Your Name (Optional)</label>
+      <label>Select Emergency Category</label>
+      <div class="cat-grid" id="catChips">
+        <button type="button" class="cat-card active" onclick="pickCat(this,'Medical')">
+          <div class="cat-card-top">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 6v12"></path><path d="M6 12h12"></path>
+              <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+            </svg>
+            <span>Medical</span>
+          </div>
+          <span class="cat-card-sub">Injury, bleeding, breathing</span>
+        </button>
+
+        <button type="button" class="cat-card" onclick="pickCat(this,'Trapped')">
+          <div class="cat-card-top">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>Trapped</span>
+          </div>
+          <span class="cat-card-sub">Debris, collapse, blocked</span>
+        </button>
+
+        <button type="button" class="cat-card" onclick="pickCat(this,'Fire')">
+          <div class="cat-card-top">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2c.5 4-3 6-3 10a5 5 0 0 0 10 0c0-3.5-2-5.5-3.5-8-.5 2-2 3-3.5 3 0-2 0-3.5 0-5z"></path>
+            </svg>
+            <span>Fire</span>
+          </div>
+          <span class="cat-card-sub">Flames, smoke, gas leak</span>
+        </button>
+
+        <button type="button" class="cat-card" onclick="pickCat(this,'Food / Water')">
+          <div class="cat-card-top">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+            </svg>
+            <span>Food / Water</span>
+          </div>
+          <span class="cat-card-sub">Supplies, shelter, headcount</span>
+        </button>
+      </div>
+
+      <label for="name">Your Name (Optional)</label>
       <input id="name" placeholder="e.g., Rahul Sharma">
 
-      <label>Exact Location *</label>
+      <label for="location">Exact Location *</label>
       <input id="location" placeholder="e.g., Block B, 2nd Floor, Room 204">
 
-      <label>What happened? (Used for AI Triage)</label>
+      <label for="details">What happened? (Used for AI Triage)</label>
       <textarea id="details" rows="3" placeholder="e.g., Heavy bleeding on arm, 2 people here..."></textarea>
 
-      <button class="btn btn-red btn-full" onclick="submitSOS()">SEND EMERGENCY SOS</button>
-      <div id="sosMsg" class="meta" style="margin-top:10px;text-align:center;"></div>
+      <button class="btn btn-red btn-full" id="sosSubmitBtn" onclick="submitSOS()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+        <span>SEND EMERGENCY SOS</span>
+      </button>
+      <div id="sosMsg" class="inline-msg" role="status" aria-live="polite"></div>
     </div>
 
     <!-- TAB 2: OFFLINE FIRST AID -->
     <div class="card" id="panelAid" style="display:none;">
-      <h2>Offline First-Aid &amp; Disaster Guide</h2>
-      <p class="meta">Works with zero internet. Instant verified NDMA/Red Cross action cards + local AI.</p>
-      <div class="chips">
-        <button class="chip" onclick="quickAid('Severe bleeding from deep cut')">Bleeding</button>
-        <button class="chip" onclick="quickAid('Fire burn on hand')">Burns</button>
-        <button class="chip" onclick="quickAid('Person unconscious not breathing CPR')">CPR</button>
-        <button class="chip" onclick="quickAid('Snakebite first aid')">Snakebite</button>
-        <button class="chip" onclick="quickAid('Earthquake safety steps')">Earthquake</button>
-        <button class="chip" onclick="quickAid('Electric shock wire')">Electric Shock</button>
+      <div class="card-head">
+        <h2>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <line x1="9" y1="15" x2="15" y2="15"></line>
+          </svg>
+          <span>Offline First-Aid &amp; Disaster Guide</span>
+        </h2>
+        <span class="pill live">ZERO INTERNET</span>
       </div>
-      <label>Describe emergency (English or Hinglish)</label>
-      <input id="aidQuery" placeholder="e.g., haath jal gaya kya karein / someone choking">
-      <button class="btn btn-full" onclick="askAid()">GET EMERGENCY STEPS</button>
+      <p class="meta">Instant verified NDMA/Red Cross action cards paired with local AI situational guidance.</p>
+
+      <div class="chips" id="aidChips">
+        <button type="button" class="chip" onclick="quickAid('Severe bleeding from deep cut')">Bleeding</button>
+        <button type="button" class="chip" onclick="quickAid('Fire burn on hand')">Burns</button>
+        <button type="button" class="chip" onclick="quickAid('Person unconscious not breathing CPR')">CPR</button>
+        <button type="button" class="chip" onclick="quickAid('Snakebite first aid')">Snakebite</button>
+        <button type="button" class="chip" onclick="quickAid('Earthquake safety steps')">Earthquake</button>
+        <button type="button" class="chip" onclick="quickAid('Electric shock wire')">Electric Shock</button>
+      </div>
+
+      <label for="aidQuery">Describe emergency (English or Hinglish)</label>
+      <input id="aidQuery" placeholder="e.g., haath jal gaya kya karein / someone choking" onkeydown="if(event.key==='Enter')askAid()">
+      <button class="btn btn-full" id="aidBtn" onclick="askAid()">GET EMERGENCY STEPS</button>
       <div id="aidResult"></div>
     </div>
   </div>
@@ -75,9 +187,37 @@
   <script>
     let selectedCat = 'Medical';
     let myTicketId = Number(localStorage.getItem('sos_ticket_id') || 0);
+    let rateTimer = null;
+    let aidLoading = false;
 
     function esc(s) {
       return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function formatAiText(raw) {
+      const escaped = esc(raw).replace(/\r\n/g, '\n');
+      const withBold = escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      const lines = withBold.split('\n');
+      let out = '';
+      let inList = false;
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) {
+          if (inList) { out += '</ul>'; inList = false; }
+          continue;
+        }
+        const bulletMatch = line.match(/^(?:\*|-|•)\s+(.*)$/);
+        if (bulletMatch) {
+          if (!inList) { out += '<ul>'; inList = true; }
+          out += `<li>${bulletMatch[1].replace(/\*/g, '')}</li>`;
+        } else {
+          if (inList) { out += '</ul>'; inList = false; }
+          out += `<p>${line.replace(/\*/g, '')}</p>`;
+        }
+      }
+      if (inList) out += '</ul>';
+      return out || '<p>Stay calm and follow the verified protocol above.</p>';
     }
 
     function showTab(t) {
@@ -89,8 +229,14 @@
 
     function pickCat(el, cat) {
       selectedCat = cat;
-      document.querySelectorAll('#catChips .chip').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('#catChips .cat-card').forEach(c => c.classList.remove('active'));
       el.classList.add('active');
+    }
+
+    function showSosMsg(text, kind) {
+      const el = document.getElementById('sosMsg');
+      el.textContent = text;
+      el.className = 'inline-msg show ' + kind;
     }
 
     function renderMyTicket(t) {
@@ -98,11 +244,26 @@
       const box = document.getElementById('myTicketBox');
       const st = document.getElementById('myStatus');
       box.style.display = 'block';
-      const label = t.status === 'DISPATCHED' ? 'RESCUE TEAM EN ROUTE' : t.status;
-      st.textContent = label;
-      st.className = 'badge b-' + t.status.toLowerCase();
+
+      const statusMap = {
+        OPEN: { label: 'SENT / AWAITING DISPATCH', cls: 'b-open' },
+        DISPATCHED: { label: 'RESCUE TEAM EN ROUTE', cls: 'b-dispatched' },
+        RESOLVED: { label: 'RESCUED / RESOLVED', cls: 'b-resolved' }
+      };
+      const meta = statusMap[t.status] || { label: t.status, cls: 'b-open' };
+      st.textContent = meta.label;
+      st.className = 'badge ' + meta.cls;
+
       document.getElementById('myDetails').innerHTML =
-        `Ticket #${t.id} • <b>${esc(t.priority)}</b> • ${esc(t.category)} at ${esc(t.location)}`;
+        `Ticket <b>#${t.id}</b> &bull; <b>${esc(t.priority)}</b> &bull; ${esc(t.category)} at <b>${esc(t.location)}</b> (${esc(t.time)})`;
+
+      const s1 = document.getElementById('stepSent');
+      const s2 = document.getElementById('stepDispatched');
+      const s3 = document.getElementById('stepRescued');
+
+      s1.className = 'step ' + (t.status === 'OPEN' ? 'current open-step' : 'done');
+      s2.className = 'step ' + (t.status === 'DISPATCHED' ? 'current' : (t.status === 'RESOLVED' ? 'done' : ''));
+      s3.className = 'step ' + (t.status === 'RESOLVED' ? 'done' : '');
     }
 
     function showBanner(data) {
@@ -113,61 +274,145 @@
       b.classList.add('show');
     }
 
+    function startRateCountdown(seconds) {
+      if (rateTimer) clearInterval(rateTimer);
+      let left = Number(seconds) || 15;
+      showSosMsg(`Please wait ${left}s before sending another SOS.`, 'warn');
+      rateTimer = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(rateTimer);
+          rateTimer = null;
+          showSosMsg('You can submit another SOS now if still needed.', 'ok');
+        } else {
+          showSosMsg(`Please wait ${left}s before sending another SOS.`, 'warn');
+        }
+      }, 1000);
+    }
+
     async function submitSOS() {
       const location = document.getElementById('location').value.trim();
-      if (!location) { document.getElementById('sosMsg').textContent = 'Please enter your location first.'; return; }
-      const payload = {
-        name: document.getElementById('name').value.trim(),
-        location,
-        category: selectedCat,
-        details: document.getElementById('details').value.trim()
-      };
-      const res = await fetch('/api/sos', {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (data.ok) {
-        myTicketId = data.ticket.id;
-        localStorage.setItem('sos_ticket_id', myTicketId);
-        renderMyTicket(data.ticket);
-        document.getElementById('sosMsg').textContent = 'SOS transmitted to Command Center! Stay on this page for rescue updates.';
-        document.getElementById('details').value = '';
+      if (!location) {
+        showSosMsg('Please enter your exact location first.', 'err');
+        return;
+      }
+      const btn = document.getElementById('sosSubmitBtn');
+      btn.disabled = true;
+      try {
+        const payload = {
+          name: document.getElementById('name').value.trim(),
+          location,
+          category: selectedCat,
+          details: document.getElementById('details').value.trim()
+        };
+        const res = await fetch('/api/sos', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.status === 429) {
+          startRateCountdown(data.retry_after || 15);
+          return;
+        }
+        if (res.ok && data.ok) {
+          if (rateTimer) { clearInterval(rateTimer); rateTimer = null; }
+          myTicketId = data.ticket.id;
+          localStorage.setItem('sos_ticket_id', myTicketId);
+          renderMyTicket(data.ticket);
+          showSosMsg('SOS transmitted to Command Center! Keep this screen open for rescue updates.', 'ok');
+          document.getElementById('details').value = '';
+        } else {
+          showSosMsg(data.error || 'Could not transmit SOS. Please try again.', 'err');
+        }
+      } catch (e) {
+        showSosMsg('Connection hiccup — please retry.', 'err');
+      } finally {
+        btn.disabled = false;
       }
     }
 
     function quickAid(q) {
+      if (aidLoading) return;
       document.getElementById('aidQuery').value = q;
       askAid();
     }
 
     async function askAid() {
+      if (aidLoading) return;
       const q = document.getElementById('aidQuery').value.trim();
       if (!q) return;
+
+      const btn = document.getElementById('aidBtn');
+      const chips = document.querySelectorAll('#aidChips .chip');
       const out = document.getElementById('aidResult');
+
+      aidLoading = true;
+      btn.disabled = true;
+      btn.textContent = 'Analyzing Offline Protocol...';
+      chips.forEach(c => { c.disabled = true; });
       out.innerHTML = '<p class="meta" style="margin-top:12px;">Checking verified offline protocols &amp; local AI...</p>';
+
       try {
         const res = await fetch('/api/firstaid', {
-          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({query: q})
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({query: q})
         });
         const data = await res.json();
         let html = '';
         if (data.protocol) {
           const p = data.protocol;
           html += `<div class="protocol-box">
-            <h3>VERIFIED PROTOCOL: ${esc(p.title)}</h3>
+            <h3>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+              <span>Verified NDMA Protocol: ${esc(p.title)}</span>
+            </h3>
             <ol>${p.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
-            <div class="donts"><b>AVOID:</b> ${p.donts.map(esc).join(' • ')}</div>
+            <div class="donts"><strong>AVOID:</strong> ${p.donts.map(esc).join(' &bull; ')}</div>
           </div>`;
         }
         if (data.ai_reply) {
-          html += `<div class="ai-box"><b>OFFLINE AI ASSISTANT:</b>\n${esc(data.ai_reply)}</div>`;
+          html += `<div class="ai-box">
+            <div class="ai-box-title">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2a4 4 0 0 1 4 4v2h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2V6a4 4 0 0 1 4-4z"></path>
+              </svg>
+              <span>Local AI Situational Advice</span>
+            </div>
+            ${formatAiText(data.ai_reply)}
+          </div>`;
         } else if (!data.protocol) {
-          html += `<div class="ai-box">No exact protocol matched. Stay calm, move to a safe area, and submit an SOS ticket with your location.</div>`;
+          html += `<div class="ai-box">
+            <div class="ai-box-title"><span>Offline Safety Notice</span></div>
+            <p>No exact protocol matched. Stay calm, move to a safe area, and submit an SOS ticket with your exact location.</p>
+          </div>`;
         }
         out.innerHTML = html;
       } catch (e) {
-        out.innerHTML = '<p class="meta">Connection hiccup—please try again.</p>';
+        out.innerHTML = '<p class="meta" style="margin-top:12px;">Connection hiccup — please try again.</p>';
+      } finally {
+        aidLoading = false;
+        btn.disabled = false;
+        btn.textContent = 'GET EMERGENCY STEPS';
+        chips.forEach(c => { c.disabled = false; });
       }
+    }
+
+    function applyState(state) {
+      showBanner(state.broadcast);
+      const mine = (state.tickets || []).find(t => t.id === myTicketId);
+      if (mine) renderMyTicket(mine);
+    }
+
+    async function hydrateState() {
+      try {
+        const res = await fetch('/api/state');
+        if (res.ok) applyState(await res.json());
+      } catch (e) {}
     }
 
     function connectWS() {
@@ -175,9 +420,7 @@
       ws.onmessage = ev => {
         const msg = JSON.parse(ev.data);
         if (msg.type === 'init') {
-          showBanner(msg.broadcast);
-          const mine = (msg.tickets || []).find(t => t.id === myTicketId);
-          if (mine) renderMyTicket(mine);
+          applyState(msg);
         } else if (msg.type === 'update_sos') {
           renderMyTicket(msg.ticket);
         } else if (msg.type === 'broadcast') {
@@ -191,6 +434,8 @@
       };
       ws.onclose = () => setTimeout(connectWS, 2000);
     }
+
+    hydrateState();
     connectWS();
   </script>
 </body>

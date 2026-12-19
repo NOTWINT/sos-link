@@ -7,29 +7,191 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+  <!-- Responder PIN Lock Overlay -->
+  <div class="pin-overlay" id="pinOverlay">
+    <div class="pin-card">
+      <div style="display:flex;justify-content:center;margin-bottom:10px;color:var(--cyan);">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <h2 style="justify-content:center;font-size:1.1rem;margin-bottom:4px;">Responder PIN Required</h2>
+      <p class="meta">Enter 4-digit Field Medic PIN to unlock dispatch controls.</p>
+
+      <div class="pin-dots" id="pinDots">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+
+      <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" aria-label="4-digit Responder PIN">
+
+      <div class="keypad">
+        <button type="button" class="key-btn" onclick="tapKey('1')">1</button>
+        <button type="button" class="key-btn" onclick="tapKey('2')">2</button>
+        <button type="button" class="key-btn" onclick="tapKey('3')">3</button>
+        <button type="button" class="key-btn" onclick="tapKey('4')">4</button>
+        <button type="button" class="key-btn" onclick="tapKey('5')">5</button>
+        <button type="button" class="key-btn" onclick="tapKey('6')">6</button>
+        <button type="button" class="key-btn" onclick="tapKey('7')">7</button>
+        <button type="button" class="key-btn" onclick="tapKey('8')">8</button>
+        <button type="button" class="key-btn" onclick="tapKey('9')">9</button>
+        <button type="button" class="key-btn key-action" onclick="clearPin()">CLR</button>
+        <button type="button" class="key-btn" onclick="tapKey('0')">0</button>
+        <button type="button" class="key-btn key-submit" onclick="verifyPinInput()">UNLOCK</button>
+      </div>
+
+      <div id="pinErr" class="inline-msg err" role="alert"></div>
+    </div>
+  </div>
+
   <div class="topbar">
-    <div class="brand"><span class="dot" id="mDot"></span> FIELD MEDIC #1</div>
-    <span class="pill live" id="mCount">0 Active</span>
+    <div class="brand">
+      <span class="dot" id="mDot"></span>
+      <span>FIELD MEDIC #1</span>
+    </div>
+    <div class="topbar-right">
+      <span class="pill" id="mBeaconPill">BEACON: STANDBY</span>
+      <span class="pill live" id="mCount">0 Active</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="lockBtn" onclick="lockMedic()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        <span>Lock</span>
+      </button>
+    </div>
   </div>
 
   <div class="container narrow">
-    <div id="medicFeed"><p class="meta">No active emergencies. Standing by for dispatch...</p></div>
+    <div id="medicNotice" class="inline-msg" role="status" aria-live="polite" style="margin-bottom:14px;"></div>
+    <div id="medicFeed">
+      <div class="card"><p class="meta">No active emergencies. Standing by for dispatch...</p></div>
+    </div>
   </div>
 
   <script>
     let tickets = [];
+    let medicPin = localStorage.getItem('medic_pin') || '';
+    let unlocked = false;
+    let noticeTimer = null;
+
     function esc(s) {
       return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
     }
+
+    function priorityRank(p) {
+      if (!p) return 9;
+      if (p.startsWith('P1')) return 1;
+      if (p.startsWith('P2')) return 2;
+      if (p.startsWith('P3')) return 3;
+      return 9;
+    }
+
+    function showNotice(text, kind) {
+      const el = document.getElementById('medicNotice');
+      el.textContent = text;
+      el.className = 'inline-msg show ' + kind;
+      if (noticeTimer) clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => { el.className = 'inline-msg'; }, 4000);
+    }
+
+    function updatePinDots() {
+      const val = document.getElementById('pinInput').value;
+      const dots = document.querySelectorAll('#pinDots .pin-dot');
+      dots.forEach((d, i) => {
+        d.className = i < val.length ? 'pin-dot filled' : 'pin-dot';
+      });
+    }
+
+    function tapKey(digit) {
+      const inp = document.getElementById('pinInput');
+      if (inp.value.length >= 4) return;
+      inp.value += digit;
+      updatePinDots();
+      document.getElementById('pinErr').className = 'inline-msg err';
+      if (inp.value.length === 4) verifyPinInput();
+    }
+
+    function clearPin() {
+      const inp = document.getElementById('pinInput');
+      inp.value = '';
+      updatePinDots();
+      document.getElementById('pinErr').className = 'inline-msg err';
+    }
+
+    async function authenticatePin(pin) {
+      try {
+        const res = await fetch('/api/medic/auth', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({pin})
+        });
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function verifyPinInput() {
+      const inp = document.getElementById('pinInput');
+      const pin = inp.value.trim();
+      const errEl = document.getElementById('pinErr');
+      if (pin.length !== 4) {
+        errEl.textContent = 'Enter all 4 digits.';
+        errEl.className = 'inline-msg show err';
+        return;
+      }
+      const ok = await authenticatePin(pin);
+      if (ok) {
+        medicPin = pin;
+        localStorage.setItem('medic_pin', pin);
+        unlocked = true;
+        errEl.className = 'inline-msg err';
+        document.getElementById('pinOverlay').classList.add('hidden');
+        render();
+      } else {
+        errEl.textContent = 'Invalid Responder PIN. Try again.';
+        errEl.className = 'inline-msg show err';
+        inp.value = '';
+        updatePinDots();
+      }
+    }
+
+    function lockMedic() {
+      localStorage.removeItem('medic_pin');
+      medicPin = '';
+      unlocked = false;
+      clearPin();
+      document.getElementById('pinOverlay').classList.remove('hidden');
+    }
+
+    function updateBeaconPill(flashing) {
+      if (typeof flashing !== 'boolean') return;
+      const pill = document.getElementById('mBeaconPill');
+      pill.textContent = flashing ? 'BEACON: FLASHING' : 'BEACON: CLEAR';
+      pill.className = 'pill ' + (flashing ? 'danger' : 'live');
+    }
+
     function render() {
-      const active = tickets.filter(t => t.status !== 'RESOLVED');
+      const active = tickets
+        .filter(t => t.status !== 'RESOLVED')
+        .sort((a, b) => {
+          const rDiff = priorityRank(a.priority) - priorityRank(b.priority);
+          return rDiff !== 0 ? rDiff : b.id - a.id;
+        });
+
       document.getElementById('mCount').textContent = active.length + ' Active';
       document.getElementById('mDot').className = active.length ? 'dot alert' : 'dot';
+
       const el = document.getElementById('medicFeed');
       if (!active.length) {
         el.innerHTML = '<div class="card"><p class="meta">All clear. Standing by for incoming SOS alerts...</p></div>';
         return;
       }
+
       el.innerHTML = active.map(t => {
         const pCls = t.priority.startsWith('P1') ? 'p1' : (t.priority.startsWith('P2') ? 'p2' : 'p3');
         return `<div class="ticket ${pCls}">
@@ -37,9 +199,9 @@
             <span class="badge b-${pCls}">${esc(t.priority)}</span>
             <span class="badge b-${t.status.toLowerCase()}">${esc(t.status)}</span>
           </div>
-          <div style="font-size:1.05rem;font-weight:800;margin:4px 0;">#${t.id} ${esc(t.category)} — ${esc(t.location)}</div>
-          <div class="meta">Caller: ${esc(t.name)} (${esc(t.time)})</div>
-          <div style="margin-top:6px;">${esc(t.details || 'No details.')}</div>
+          <div class="ticket-title">#${t.id} ${esc(t.category)} &mdash; ${esc(t.location)}</div>
+          <div class="meta">Caller: ${esc(t.name)} &bull; ${esc(t.time)} &bull; ${esc(t.source)}</div>
+          <div style="margin-top:8px;color:var(--text-soft);font-size:0.92rem;">${esc(t.details || 'No details provided.')}</div>
           <div class="actions">
             ${t.status === 'OPEN' ? `<button class="btn btn-full" onclick="act(${t.id},'DISPATCHED')">DISPATCH / EN ROUTE</button>` : ''}
             <button class="btn btn-green btn-full" onclick="act(${t.id},'RESOLVED')">MARK RESCUED / CLEAR BEACON</button>
@@ -47,26 +209,99 @@
         </div>`;
       }).join('');
     }
+
     async function act(id, status) {
-      await fetch(`/api/sos/${id}/status`, {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({status})
-      });
+      try {
+        const res = await fetch(`/api/sos/${id}/status`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Medic-Pin': medicPin
+          },
+          body: JSON.stringify({status})
+        });
+        if (res.status === 401) {
+          lockMedic();
+          return;
+        }
+        const data = await res.json();
+        if (data.ok && status === 'RESOLVED') {
+          if (data.beacon_flashing === false) {
+            showNotice(`Ticket #${id} marked rescued. Hardware beacon cleared.`, 'ok');
+          } else {
+            showNotice(`Ticket #${id} marked rescued.`, 'ok');
+          }
+        }
+      } catch (e) {
+        showNotice('Network error updating ticket.', 'err');
+      }
     }
+
+    function applyState(state) {
+      tickets = state.tickets || [];
+      updateBeaconPill(state.beacon_flashing);
+      render();
+    }
+
+    async function hydrateState() {
+      try {
+        const res = await fetch('/api/state');
+        if (res.ok) applyState(await res.json());
+      } catch (e) {}
+    }
+
     function connectWS() {
       const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
       ws.onmessage = ev => {
         const msg = JSON.parse(ev.data);
-        if (msg.type === 'init') { tickets = msg.tickets || []; render(); }
-        else if (msg.type === 'new_sos') { tickets.unshift(msg.ticket); render(); }
-        else if (msg.type === 'update_sos') {
+        if (msg.type === 'init') {
+          applyState(msg);
+        } else if (msg.type === 'stats') {
+          updateBeaconPill(msg.beacon_flashing);
+        } else if (msg.type === 'new_sos') {
+          if (!tickets.some(t => t.id === msg.ticket.id)) {
+            tickets.unshift(msg.ticket);
+          }
+          updateBeaconPill(msg.beacon_flashing);
+          render();
+        } else if (msg.type === 'update_sos') {
           const i = tickets.findIndex(t => t.id === msg.ticket.id);
           if (i >= 0) tickets[i] = msg.ticket;
+          updateBeaconPill(msg.beacon_flashing);
           render();
-        } else if (msg.type === 'reset') { tickets = []; render(); }
+        } else if (msg.type === 'reset') {
+          tickets = [];
+          updateBeaconPill(msg.beacon_flashing);
+          render();
+        }
       };
       ws.onclose = () => setTimeout(connectWS, 2000);
     }
-    connectWS();
+
+    document.getElementById('pinInput').addEventListener('input', () => {
+      const inp = document.getElementById('pinInput');
+      inp.value = inp.value.replace(/\D/g, '').slice(0, 4);
+      updatePinDots();
+    });
+
+    document.getElementById('pinInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') verifyPinInput();
+    });
+
+    (async function init() {
+      if (medicPin) {
+        const ok = await authenticatePin(medicPin);
+        if (ok) {
+          unlocked = true;
+          document.getElementById('pinOverlay').classList.add('hidden');
+        } else {
+          localStorage.removeItem('medic_pin');
+          medicPin = '';
+        }
+      }
+      await hydrateState();
+      connectWS();
+    })();
   </script>
 </body>
 </html>

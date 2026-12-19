@@ -3,56 +3,136 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>SOS-Link | Command Center</title>
+  <title>SOS-Link | Mission Control</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <div class="topbar">
-    <div class="brand"><span class="dot" id="statusDot"></span> SOS-LINK COMMAND CENTER</div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+  <div class="topbar" id="topbar">
+    <div class="brand">
+      <span class="dot" id="statusDot"></span>
+      <span>SOS-LINK MISSION CONTROL</span>
+      <span class="brand-sub">HOST LAPTOP ONLY</span>
+    </div>
+    <div class="topbar-right">
       <span class="pill live">ZERO-INTERNET MESH</span>
-      <button class="btn btn-ghost" id="sirenBtn" onclick="toggleSiren()">Siren: OFF (Click to Arm)</button>
-      <button class="btn btn-red" onclick="resetDemo()">Reset Demo</button>
+      <button class="btn btn-ghost" id="sirenBtn" onclick="toggleSiren()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        </svg>
+        <span id="sirenLabel">Siren: OFF (Arm)</span>
+      </button>
+      <button class="btn btn-red" id="resetBtn" onclick="handleResetClick()">Reset Demo</button>
     </div>
   </div>
 
   <div class="broadcast-banner" id="banner">
-    <span id="bannerText"></span>
-    <span id="bannerTime" style="font-size:0.8rem;"></span>
+    <div class="broadcast-left">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <span id="bannerText"></span>
+    </div>
+    <span class="broadcast-time" id="bannerTime"></span>
   </div>
 
   <div class="container">
-    <div class="stats-row">
-      <div class="stat"><div class="num" id="statDevices">0</div><div class="lbl">Live Connections</div></div>
-      <div class="stat"><div class="num" style="color:var(--red);" id="statOpen">0</div><div class="lbl">Open SOS Alerts</div></div>
-      <div class="stat"><div class="num" style="color:var(--green);" id="statResolved">0</div><div class="lbl">Resolved</div></div>
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-lbl"><span>Connected Phones</span></div>
+        <div class="kpi-num" id="statDevices">0</div>
+        <div class="kpi-sub">Unique external devices</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-lbl"><span>Open Alerts (P1 / P2 / P3)</span></div>
+        <div class="kpi-num" style="color:var(--red);" id="statOpen">0</div>
+        <div class="kpi-sub" id="statBreakdown">P1: 0 &bull; P2: 0 &bull; P3: 0</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-lbl"><span>Resolved Tickets</span></div>
+        <div class="kpi-num" style="color:var(--green);" id="statResolved">0</div>
+        <div class="kpi-sub">Cleared from active queue</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-lbl"><span>Arduino Nano Beacon</span></div>
+        <div style="margin: 4px 0 6px;">
+          <span class="pill" id="nanoLinkBadge">SOFTWARE MODE</span>
+        </div>
+        <div class="kpi-sub" id="beaconStateText">Beacon: STANDBY</div>
+      </div>
     </div>
 
     <div class="grid-2">
-      <div class="card">
-        <h2>Live Distress Feed (Auto-Triaged) <span class="pill" id="feedCount">0 tickets</span></h2>
-        <div id="ticketList"><p class="meta">Standing by... Connect any phone to EMERGENCY-SOS-HUB or trigger Arduino Nano D2.</p></div>
+      <div class="card" id="feedCard">
+        <div class="card-head">
+          <h2>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+            <span>Live Distress Feed</span>
+          </h2>
+          <span class="pill" id="feedCount">0 tickets</span>
+        </div>
+
+        <div class="filter-tabs" id="filterTabs">
+          <button type="button" class="filter-tab active" onclick="setFilter(this,'ALL')">ALL</button>
+          <button type="button" class="filter-tab" onclick="setFilter(this,'OPEN')">OPEN</button>
+          <button type="button" class="filter-tab" onclick="setFilter(this,'P1')">P1 CRITICAL</button>
+          <button type="button" class="filter-tab" onclick="setFilter(this,'P2')">P2 URGENT</button>
+          <button type="button" class="filter-tab" onclick="setFilter(this,'P3')">P3 STABLE</button>
+        </div>
+
+        <div id="ticketList">
+          <p class="meta">Standing by... Connect any phone to EMERGENCY-SOS-HUB or trigger Arduino Nano D2.</p>
+        </div>
       </div>
 
       <div>
         <div class="card">
-          <h2>Mass Offline Broadcast</h2>
+          <div class="card-head">
+            <h2>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 11l18-5v12L3 14v-3z"></path>
+                <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>
+              </svg>
+              <span>Mass Offline Broadcast</span>
+            </h2>
+          </div>
           <p class="meta">Pushes an instant emergency banner to every connected phone simultaneously.</p>
           <textarea id="bcMsg" rows="3" placeholder="e.g., Safe drinking water &amp; medics available at Main Gate."></textarea>
           <button class="btn btn-red btn-full" onclick="sendBroadcast()">BLAST TO ALL PHONES</button>
-          <div class="chips" style="margin-top:10px;">
-            <button class="chip" onclick="quickBC('Safe drinking water arrived at Main Gate.')">Water Drop</button>
-            <button class="chip" onclick="quickBC('Aftershock warning: stay in open ground.')">Aftershock</button>
-            <button class="chip" onclick="quickBC('Medical relief camp open at Auditorium.')">Medic Camp</button>
+          <div class="chips" style="margin-top:12px;">
+            <button type="button" class="chip" onclick="quickBC('Safe drinking water arrived at Main Gate.')">Water Drop</button>
+            <button type="button" class="chip" onclick="quickBC('Aftershock warning: stay in open ground.')">Aftershock</button>
+            <button type="button" class="chip" onclick="quickBC('Medical relief camp open at Auditorium.')">Medic Camp</button>
+            <button type="button" class="chip" onclick="quickBC('Evacuation buses boarding at North Exit.')">Evacuation</button>
           </div>
         </div>
 
         <div class="card">
-          <h2>Hardware &amp; Network Nodes</h2>
-          <p class="meta"><b>Wi-Fi AP:</b> EMERGENCY-SOS-HUB (ESP32)</p>
-          <p class="meta"><b>Command Host:</b> http://192.168.4.50/command</p>
-          <p class="meta"><b>Field Medic App:</b> http://192.168.4.50/medic</p>
-          <p class="meta"><b>Arduino Beacon:</b> Auto Morse SOS on Open Alert</p>
+          <div class="card-head">
+            <h2>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="8" rx="2"></rect>
+                <rect x="2" y="14" width="20" height="8" rx="2"></rect>
+                <line x1="6" y1="6" x2="6.01" y2="6"></line>
+                <line x1="6" y1="18" x2="6.01" y2="18"></line>
+              </svg>
+              <span>Hardware &amp; Network Nodes</span>
+            </h2>
+          </div>
+          <div class="node-list">
+            <div class="node-row"><span class="node-key">Wi-Fi AP</span><span class="node-val">EMERGENCY-SOS-HUB</span></div>
+            <div class="node-row"><span class="node-key">Command Host</span><span class="node-val">192.168.4.50/command</span></div>
+            <div class="node-row"><span class="node-key">Field Medic</span><span class="node-val">192.168.4.50/medic</span></div>
+            <div class="node-row"><span class="node-key">Arduino Beacon</span><span class="node-val" id="nodeBeaconVal">STANDBY</span></div>
+          </div>
         </div>
       </div>
     </div>
@@ -60,8 +140,11 @@
 
   <script>
     let allTickets = [];
+    let currentFilter = 'ALL';
     let sirenArmed = false;
     let audioCtx = null;
+    let resetConfirmTimer = null;
+    let resetArmed = false;
 
     function esc(s) {
       return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -70,10 +153,16 @@
     function toggleSiren() {
       sirenArmed = !sirenArmed;
       if (sirenArmed && !audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const btn = document.getElementById('sirenBtn');
-      btn.textContent = sirenArmed ? 'Siren: ARMED' : 'Siren: OFF (Click to Arm)';
-      btn.className = sirenArmed ? 'btn btn-amber' : 'btn btn-ghost';
+      updateSirenButton();
       if (sirenArmed) playBeep();
+    }
+
+    function updateSirenButton() {
+      const btn = document.getElementById('sirenBtn');
+      const lbl = document.getElementById('sirenLabel');
+      const hasOpenP1 = allTickets.some(t => t.status !== 'RESOLVED' && t.priority.startsWith('P1'));
+      lbl.textContent = sirenArmed ? 'Siren: ARMED' : 'Siren: OFF (Arm)';
+      btn.className = 'btn ' + (sirenArmed ? 'siren-armed-btn' : 'btn-ghost') + (hasOpenP1 ? ' siren-alerting' : '');
     }
 
     function playBeep() {
@@ -90,6 +179,23 @@
       });
     }
 
+    function updateTelemetry(nanoConnected, beaconFlashing) {
+      const linkBadge = document.getElementById('nanoLinkBadge');
+      const beaconText = document.getElementById('beaconStateText');
+      const nodeBeacon = document.getElementById('nodeBeaconVal');
+
+      if (typeof nanoConnected === 'boolean') {
+        linkBadge.textContent = nanoConnected ? 'NANO CONNECTED' : 'SOFTWARE MODE';
+        linkBadge.className = 'pill ' + (nanoConnected ? 'live' : 'warn');
+      }
+      if (typeof beaconFlashing === 'boolean') {
+        beaconText.textContent = beaconFlashing ? 'Beacon: FLASHING (ALERT)' : 'Beacon: STANDBY (CLEAR)';
+        beaconText.style.color = beaconFlashing ? 'var(--red)' : 'var(--green)';
+        nodeBeacon.textContent = beaconFlashing ? 'FLASHING' : 'STANDBY';
+        nodeBeacon.style.color = beaconFlashing ? 'var(--red)' : 'var(--green)';
+      }
+    }
+
     function showBanner(data) {
       const b = document.getElementById('banner');
       if (!data || !data.message) { b.classList.remove('show'); return; }
@@ -98,20 +204,47 @@
       b.classList.add('show');
     }
 
+    function setFilter(el, filter) {
+      currentFilter = filter;
+      document.querySelectorAll('#filterTabs .filter-tab').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      renderTickets();
+    }
+
     function renderTickets() {
-      const openCount = allTickets.filter(t => t.status === 'OPEN').length;
+      const openTickets = allTickets.filter(t => t.status === 'OPEN');
+      const activeTickets = allTickets.filter(t => t.status !== 'RESOLVED');
       const resCount = allTickets.filter(t => t.status === 'RESOLVED').length;
-      document.getElementById('statOpen').textContent = openCount;
+
+      const p1Open = activeTickets.filter(t => t.priority.startsWith('P1')).length;
+      const p2Open = activeTickets.filter(t => t.priority.startsWith('P2')).length;
+      const p3Open = activeTickets.filter(t => t.priority.startsWith('P3')).length;
+
+      document.getElementById('statOpen').textContent = openTickets.length;
+      document.getElementById('statBreakdown').textContent = `P1: ${p1Open} • P2: ${p2Open} • P3: ${p3Open}`;
       document.getElementById('statResolved').textContent = resCount;
-      document.getElementById('feedCount').textContent = allTickets.length + ' tickets';
-      document.getElementById('statusDot').className = openCount > 0 ? 'dot alert' : 'dot';
+      document.getElementById('feedCount').textContent = `${allTickets.length} tickets`;
+      document.getElementById('statusDot').className = openTickets.length > 0 ? 'dot alert' : 'dot';
+
+      document.getElementById('topbar').className = p1Open > 0 ? 'topbar p1-active' : 'topbar';
+      document.getElementById('feedCard').className = p1Open > 0 ? 'card p1-pulse' : 'card';
+      updateSirenButton();
+
+      const filtered = allTickets.filter(t => {
+        if (currentFilter === 'ALL') return true;
+        if (currentFilter === 'OPEN') return t.status === 'OPEN';
+        return t.priority.startsWith(currentFilter);
+      });
 
       const list = document.getElementById('ticketList');
-      if (!allTickets.length) {
-        list.innerHTML = '<p class="meta">Standing by... Connect any phone to EMERGENCY-SOS-HUB or trigger Arduino Nano D2.</p>';
+      if (!filtered.length) {
+        list.innerHTML = allTickets.length
+          ? '<p class="meta">No tickets match the selected filter.</p>'
+          : '<p class="meta">Standing by... Connect any phone to EMERGENCY-SOS-HUB or trigger Arduino Nano D2.</p>';
         return;
       }
-      list.innerHTML = allTickets.map(t => {
+
+      list.innerHTML = filtered.map(t => {
         const pCls = t.priority.startsWith('P1') ? 'p1' : (t.priority.startsWith('P2') ? 'p2' : 'p3');
         const rCls = t.status === 'RESOLVED' ? ' resolved' : '';
         return `<div class="ticket ${pCls}${rCls}">
@@ -119,15 +252,15 @@
             <div>
               <span class="badge b-${pCls}">${esc(t.priority)}</span>
               <span class="badge b-${t.status.toLowerCase()}">${esc(t.status)}</span>
-              <b>#${t.id} ${esc(t.category)}</b>
+              <strong style="margin-left:4px;">#${t.id} ${esc(t.category)}</strong>
             </div>
-            <span class="meta">${esc(t.time)} • ${esc(t.source)}</span>
+            <span class="meta" style="font-family:var(--mono);">${esc(t.time)} &bull; ${esc(t.source)}</span>
           </div>
-          <div><b>Location:</b> ${esc(t.location)} &nbsp;|&nbsp; <b>Caller:</b> ${esc(t.name)}</div>
+          <div class="ticket-title">${esc(t.location)} <span class="meta" style="font-weight:500;">&bull; Caller: ${esc(t.name)}</span></div>
           <div class="meta">${esc(t.details || 'No extra details provided.')}</div>
           <div class="actions">
-            ${t.status === 'OPEN' ? `<button class="btn" onclick="setStatus(${t.id},'DISPATCHED')">Dispatch Team</button>` : ''}
-            ${t.status !== 'RESOLVED' ? `<button class="btn btn-green" onclick="setStatus(${t.id},'RESOLVED')">Mark Resolved</button>` : ''}
+            ${t.status === 'OPEN' ? `<button class="btn btn-sm" onclick="setStatus(${t.id},'DISPATCHED')">Dispatch Team</button>` : ''}
+            ${t.status !== 'RESOLVED' ? `<button class="btn btn-green btn-sm" onclick="setStatus(${t.id},'RESOLVED')">Mark Resolved</button>` : ''}
           </div>
         </div>`;
       }).join('');
@@ -135,7 +268,9 @@
 
     async function setStatus(id, status) {
       await fetch(`/api/sos/${id}/status`, {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({status})
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({status})
       });
     }
 
@@ -148,13 +283,48 @@
       const msg = document.getElementById('bcMsg').value.trim();
       if (!msg) return;
       await fetch('/api/broadcast', {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message: msg})
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({message: msg})
       });
       document.getElementById('bcMsg').value = '';
     }
 
-    async function resetDemo() {
+    async function handleResetClick() {
+      const btn = document.getElementById('resetBtn');
+      if (!resetArmed) {
+        resetArmed = true;
+        btn.textContent = 'Confirm Reset?';
+        btn.className = 'btn btn-amber';
+        resetConfirmTimer = setTimeout(() => {
+          resetArmed = false;
+          btn.textContent = 'Reset Demo';
+          btn.className = 'btn btn-red';
+        }, 4000);
+        return;
+      }
+      clearTimeout(resetConfirmTimer);
+      resetArmed = false;
+      btn.textContent = 'Reset Demo';
+      btn.className = 'btn btn-red';
       await fetch('/api/reset', {method: 'POST'});
+    }
+
+    function applyState(state) {
+      allTickets = state.tickets || [];
+      if (typeof state.connected === 'number') {
+        document.getElementById('statDevices').textContent = state.connected;
+      }
+      showBanner(state.broadcast);
+      updateTelemetry(state.nano_connected, state.beacon_flashing);
+      renderTickets();
+    }
+
+    async function hydrateState() {
+      try {
+        const res = await fetch('/api/state');
+        if (res.ok) applyState(await res.json());
+      } catch (e) {}
     }
 
     function connectWS() {
@@ -162,30 +332,35 @@
       ws.onmessage = ev => {
         const msg = JSON.parse(ev.data);
         if (msg.type === 'init') {
-          allTickets = msg.tickets || [];
-          document.getElementById('statDevices').textContent = msg.connected || 0;
-          showBanner(msg.broadcast);
-          renderTickets();
+          applyState(msg);
         } else if (msg.type === 'stats') {
           document.getElementById('statDevices').textContent = msg.connected || 0;
+          updateTelemetry(msg.nano_connected, msg.beacon_flashing);
         } else if (msg.type === 'new_sos') {
-          allTickets.unshift(msg.ticket);
+          if (!allTickets.some(t => t.id === msg.ticket.id)) {
+            allTickets.unshift(msg.ticket);
+          }
           playBeep();
+          updateTelemetry(msg.nano_connected, msg.beacon_flashing);
           renderTickets();
         } else if (msg.type === 'update_sos') {
           const i = allTickets.findIndex(t => t.id === msg.ticket.id);
           if (i >= 0) allTickets[i] = msg.ticket;
+          updateTelemetry(msg.nano_connected, msg.beacon_flashing);
           renderTickets();
         } else if (msg.type === 'broadcast') {
           showBanner(msg.data);
         } else if (msg.type === 'reset') {
           allTickets = [];
           showBanner(null);
+          updateTelemetry(msg.nano_connected, msg.beacon_flashing);
           renderTickets();
         }
       };
       ws.onclose = () => setTimeout(connectWS, 2000);
     }
+
+    hydrateState();
     connectWS();
   </script>
 </body>
