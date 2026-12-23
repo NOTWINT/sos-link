@@ -175,6 +175,31 @@
       pill.className = 'pill ' + (flashing ? 'danger' : 'live');
     }
 
+    function batteryBadgeHtml(t) {
+      if (typeof t.battery !== 'number') return '';
+      const low = t.battery < 20;
+      const cls = low ? 'pill low-bat' : 'pill';
+      const label = low ? `LOW BATTERY ${t.battery}%` : `BAT ${t.battery}%${t.charging ? ' ⚡' : ''}`;
+      return `<span class="${cls}" style="padding:2px 8px;font-size:0.7rem;">${label}</span>`;
+    }
+
+    function chatHtml(t) {
+      const msgs = (t.messages || []).map(m => `
+        <div class="chat-msg from-${esc(m.sender)}">
+          <div class="chat-meta">${esc(m.sender.toUpperCase())} &bull; ${esc(m.time)}</div>
+          <div>${esc(m.text)}</div>
+        </div>
+      `).join('');
+      return `<div class="chat-box">
+        <div class="chat-head"><span>1-TO-1 VICTIM CHAT</span><span>${(t.messages || []).length} msgs</span></div>
+        <div class="chat-messages">${msgs || '<div class="meta">No messages yet.</div>'}</div>
+        <div class="chat-form">
+          <input id="medChatIn-${t.id}" placeholder="Message victim #${t.id}..." onkeydown="if(event.key==='Enter')sendMedicChat(${t.id})">
+          <button type="button" class="btn btn-sm" onclick="sendMedicChat(${t.id})">Send</button>
+        </div>
+      </div>`;
+    }
+
     function render() {
       const active = tickets
         .filter(t => t.status !== 'RESOLVED')
@@ -196,16 +221,24 @@
         const pCls = t.priority.startsWith('P1') ? 'p1' : (t.priority.startsWith('P2') ? 'p2' : 'p3');
         return `<div class="ticket ${pCls}">
           <div class="ticket-head">
-            <span class="badge b-${pCls}">${esc(t.priority)}</span>
-            <span class="badge b-${t.status.toLowerCase()}">${esc(t.status)}</span>
+            <div>
+              <span class="badge b-${pCls}">${esc(t.priority)}</span>
+              <span class="badge b-${t.status.toLowerCase()}">${esc(t.status)}</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="pill warn" style="padding:2px 8px;font-size:0.7rem;">${esc(t.headcount || '1')} People</span>
+              ${batteryBadgeHtml(t)}
+            </div>
           </div>
           <div class="ticket-title">#${t.id} ${esc(t.category)} &mdash; ${esc(t.location)}</div>
           <div class="meta">Caller: ${esc(t.name)} &bull; ${esc(t.time)} &bull; ${esc(t.source)}</div>
           <div style="margin-top:8px;color:var(--text-soft);font-size:0.92rem;">${esc(t.details || 'No details provided.')}</div>
           <div class="actions">
             ${t.status === 'OPEN' ? `<button class="btn btn-full" onclick="act(${t.id},'DISPATCHED')">DISPATCH / EN ROUTE</button>` : ''}
+            <button class="btn ${t.ringing ? 'btn-red' : 'btn-amber'} btn-full" onclick="toggleRing(${t.id},${!t.ringing})">${t.ringing ? 'STOP HOMING WHISTLE' : 'RING VICTIM PHONE'}</button>
             <button class="btn btn-green btn-full" onclick="act(${t.id},'RESOLVED')">MARK RESCUED / CLEAR BEACON</button>
           </div>
+          ${chatHtml(t)}
         </div>`;
       }).join('');
     }
@@ -235,6 +268,38 @@
       } catch (e) {
         showNotice('Network error updating ticket.', 'err');
       }
+    }
+
+    async function toggleRing(id, active) {
+      try {
+        const res = await fetch(`/api/sos/${id}/ring`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Medic-Pin': medicPin
+          },
+          body: JSON.stringify({active})
+        });
+        if (res.status === 401) lockMedic();
+      } catch (e) {}
+    }
+
+    async function sendMedicChat(id) {
+      const inp = document.getElementById(`medChatIn-${id}`);
+      const text = inp ? inp.value.trim() : '';
+      if (!text) return;
+      inp.value = '';
+      try {
+        const res = await fetch(`/api/sos/${id}/message`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Medic-Pin': medicPin
+          },
+          body: JSON.stringify({sender: 'medic', text})
+        });
+        if (res.status === 401) lockMedic();
+      } catch (e) {}
     }
 
     function applyState(state) {
@@ -269,6 +334,19 @@
           if (i >= 0) tickets[i] = msg.ticket;
           updateBeaconPill(msg.beacon_flashing);
           render();
+        } else if (msg.type === 'delete_sos') {
+          tickets = tickets.filter(t => t.id !== msg.ticket_id);
+          updateBeaconPill(msg.beacon_flashing);
+          render();
+        } else if (msg.type === 'ticket_message') {
+          const tk = tickets.find(t => t.id === msg.ticket_id);
+          if (tk) {
+            tk.messages = tk.messages || [];
+            if (!tk.messages.some(m => m.id === msg.message.id)) {
+              tk.messages.push(msg.message);
+            }
+            render();
+          }
         } else if (msg.type === 'reset') {
           tickets = [];
           updateBeaconPill(msg.beacon_flashing);

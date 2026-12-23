@@ -7,21 +7,31 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+  <!-- Remote Homing Alert Overlay -->
+  <div class="homing-overlay" id="homingOverlay" onclick="silenceRemoteHoming()">
+    <h2 id="lblHomingTitle">RESCUE TEAM LOCATING YOUR PHONE</h2>
+    <p id="lblHomingSub">Keep your phone visible. Tap anywhere on this screen to silence the whistle.</p>
+    <button type="button" class="btn btn-ghost" id="lblHomingBtn">TAP TO SILENCE</button>
+  </div>
+
   <div class="topbar">
     <div class="brand">
-      <span class="dot alert"></span>
+      <span class="dot" id="wsDot"></span>
       <span>SOS-LINK</span>
-      <span class="brand-sub">CITIZEN PORTAL</span>
+      <span class="brand-sub" id="lblPortalSub">CITIZEN PORTAL</span>
     </div>
-    <span class="pill live" id="connPill">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
-        <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
-        <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
-        <circle cx="12" cy="20" r="1"></circle>
-      </svg>
-      <span>OFFLINE MESH ACTIVE</span>
-    </span>
+    <div class="topbar-right">
+      <button type="button" class="lang-btn" id="langToggle" onclick="toggleLang()">EN | हिंदी</button>
+      <span class="pill live" id="connPill">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+          <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+          <circle cx="12" cy="20" r="1"></circle>
+        </svg>
+        <span id="lblMeshActive">MESH CONNECTED</span>
+      </span>
+    </div>
   </div>
 
   <div class="broadcast-banner" id="banner">
@@ -44,7 +54,7 @@
           <line x1="12" y1="8" x2="12" y2="12"></line>
           <line x1="12" y1="16" x2="12.01" y2="16"></line>
         </svg>
-        <span>Send SOS</span>
+        <span id="lblTabSos">Send SOS</span>
       </button>
       <button class="btn btn-ghost" id="tabAid" onclick="showTab('aid')">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -52,26 +62,53 @@
           <path d="M6 12h12"></path>
           <rect x="3" y="3" width="18" height="18" rx="4"></rect>
         </svg>
-        <span>Offline First-Aid AI</span>
+        <span id="lblTabAid">Offline First-Aid AI</span>
       </button>
     </div>
 
-    <!-- Live tracker for this citizen's submitted SOS -->
+    <!-- Offline Web Audio SOS Rescue Whistle -->
+    <div class="whistle-bar">
+      <button type="button" class="whistle-btn" id="whistleBtn" onclick="toggleWhistle()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <span id="whistleLabel">SOS RESCUE WHISTLE (MORSE 3000Hz)</span>
+      </button>
+    </div>
+
+    <!-- Live tracker + 1-to-1 Responder Chat -->
     <div class="card" id="myTicketBox" style="display:none;border-color:var(--cyan);">
       <div class="card-head">
         <h2>
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
           </svg>
-          <span>Your Active SOS</span>
+          <span id="lblActiveSos">Your Active SOS</span>
         </h2>
         <span class="badge" id="myStatus">OPEN</span>
       </div>
       <div id="myDetails" class="meta"></div>
+      <div id="myBatteryLine" class="meta" style="margin-top:4px;font-family:var(--mono);font-size:0.75rem;"></div>
       <div class="stepper">
         <div class="step" id="stepSent">1. SENT</div>
         <div class="step" id="stepDispatched">2. DISPATCHED</div>
         <div class="step" id="stepRescued">3. RESCUED</div>
+      </div>
+
+      <!-- 1-to-1 Responder Chat -->
+      <div class="chat-box">
+        <div class="chat-head">
+          <span id="lblChatHead">RESPONDER CHAT (1-TO-1)</span>
+        </div>
+        <div class="chat-messages" id="victimChatList">
+          <div class="meta" id="lblChatEmpty">No messages yet. Responders can message you here.</div>
+        </div>
+        <div class="chat-form">
+          <input id="victimChatInput" placeholder="Reply to rescue team..." onkeydown="if(event.key==='Enter')sendVictimChat()">
+          <button type="button" class="btn btn-sm" id="lblChatSend" onclick="sendVictimChat()">Send</button>
+        </div>
       </div>
     </div>
 
@@ -82,64 +119,71 @@
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
           </svg>
-          <span>Emergency Distress Signal</span>
+          <span id="lblSosHeading">Emergency Distress Signal</span>
         </h2>
-        <span class="pill">AUTO-TRIAGE</span>
+        <span class="pill" id="lblAutoTriage">AUTO-TRIAGE</span>
       </div>
 
-      <label>Select Emergency Category</label>
+      <label id="lblCatSelect">Select Emergency Category</label>
       <div class="cat-grid" id="catChips">
-        <button type="button" class="cat-card active" onclick="pickCat(this,'Medical')">
+        <button type="button" class="cat-card active" data-cat="Medical" onclick="pickCat(this,'Medical')">
           <div class="cat-card-top">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 6v12"></path><path d="M6 12h12"></path>
               <rect x="3" y="3" width="18" height="18" rx="4"></rect>
             </svg>
-            <span>Medical</span>
+            <span id="lblCatMedical">Medical</span>
           </div>
-          <span class="cat-card-sub">Injury, bleeding, breathing</span>
+          <span class="cat-card-sub" id="lblCatMedicalSub">Injury, bleeding, breathing</span>
         </button>
 
-        <button type="button" class="cat-card" onclick="pickCat(this,'Trapped')">
+        <button type="button" class="cat-card" data-cat="Trapped" onclick="pickCat(this,'Trapped')">
           <div class="cat-card-top">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
               <line x1="12" y1="9" x2="12" y2="13"></line>
               <line x1="12" y1="17" x2="12.01" y2="17"></line>
             </svg>
-            <span>Trapped</span>
+            <span id="lblCatTrapped">Trapped</span>
           </div>
-          <span class="cat-card-sub">Debris, collapse, blocked</span>
+          <span class="cat-card-sub" id="lblCatTrappedSub">Debris, collapse, blocked</span>
         </button>
 
-        <button type="button" class="cat-card" onclick="pickCat(this,'Fire')">
+        <button type="button" class="cat-card" data-cat="Fire" onclick="pickCat(this,'Fire')">
           <div class="cat-card-top">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 2c.5 4-3 6-3 10a5 5 0 0 0 10 0c0-3.5-2-5.5-3.5-8-.5 2-2 3-3.5 3 0-2 0-3.5 0-5z"></path>
             </svg>
-            <span>Fire</span>
+            <span id="lblCatFire">Fire</span>
           </div>
-          <span class="cat-card-sub">Flames, smoke, gas leak</span>
+          <span class="cat-card-sub" id="lblCatFireSub">Flames, smoke, gas leak</span>
         </button>
 
-        <button type="button" class="cat-card" onclick="pickCat(this,'Food / Water')">
+        <button type="button" class="cat-card" data-cat="Food / Water" onclick="pickCat(this,'Food / Water')">
           <div class="cat-card-top">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
             </svg>
-            <span>Food / Water</span>
+            <span id="lblCatFood">Food / Water</span>
           </div>
-          <span class="cat-card-sub">Supplies, shelter, headcount</span>
+          <span class="cat-card-sub" id="lblCatFoodSub">Supplies, shelter, headcount</span>
         </button>
       </div>
 
-      <label for="name">Your Name (Optional)</label>
+      <label id="lblHeadcount">People Needing Help (Headcount)</label>
+      <div class="seg-row" id="hcChips">
+        <button type="button" class="seg-btn active" onclick="pickHeadcount(this,'1')">1</button>
+        <button type="button" class="seg-btn" onclick="pickHeadcount(this,'2-5')">2-5</button>
+        <button type="button" class="seg-btn" onclick="pickHeadcount(this,'5+')">5+</button>
+      </div>
+
+      <label for="location" id="lblLocation">Location / Landmark *</label>
+      <input id="location" placeholder="e.g., Block B, Near Main Stairwell">
+
+      <label for="name" id="lblName">Your Name (Optional)</label>
       <input id="name" placeholder="e.g., Rahul Sharma">
 
-      <label for="location">Exact Location *</label>
-      <input id="location" placeholder="e.g., Block B, 2nd Floor, Room 204">
-
-      <label for="details">What happened? (Used for AI Triage)</label>
+      <label for="details" id="lblDetails">What happened? (Used for AI Triage)</label>
       <textarea id="details" rows="3" placeholder="e.g., Heavy bleeding on arm, 2 people here..."></textarea>
 
       <button class="btn btn-red btn-full" id="sosSubmitBtn" onclick="submitSOS()">
@@ -147,7 +191,7 @@
           <line x1="22" y1="2" x2="11" y2="13"></line>
           <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
         </svg>
-        <span>SEND EMERGENCY SOS</span>
+        <span id="lblSubmitBtn">SEND EMERGENCY SOS</span>
       </button>
       <div id="sosMsg" class="inline-msg" role="status" aria-live="polite"></div>
     </div>
@@ -162,22 +206,22 @@
             <line x1="12" y1="18" x2="12" y2="12"></line>
             <line x1="9" y1="15" x2="15" y2="15"></line>
           </svg>
-          <span>Offline First-Aid &amp; Disaster Guide</span>
+          <span id="lblAidHeading">Offline First-Aid &amp; Disaster Guide</span>
         </h2>
-        <span class="pill live">ZERO INTERNET</span>
+        <span class="pill live" id="lblZeroNet">ZERO INTERNET</span>
       </div>
-      <p class="meta">Instant verified NDMA/Red Cross action cards paired with local AI situational guidance.</p>
+      <p class="meta" id="lblAidSub">Instant verified NDMA/Red Cross action cards paired with local AI situational guidance.</p>
 
       <div class="chips" id="aidChips">
-        <button type="button" class="chip" onclick="quickAid('Severe bleeding from deep cut')">Bleeding</button>
-        <button type="button" class="chip" onclick="quickAid('Fire burn on hand')">Burns</button>
-        <button type="button" class="chip" onclick="quickAid('Person unconscious not breathing CPR')">CPR</button>
-        <button type="button" class="chip" onclick="quickAid('Snakebite first aid')">Snakebite</button>
-        <button type="button" class="chip" onclick="quickAid('Earthquake safety steps')">Earthquake</button>
-        <button type="button" class="chip" onclick="quickAid('Electric shock wire')">Electric Shock</button>
+        <button type="button" class="chip" id="chipBleed" onclick="quickAid('Severe bleeding from deep cut')">Bleeding</button>
+        <button type="button" class="chip" id="chipBurns" onclick="quickAid('Fire burn on hand')">Burns</button>
+        <button type="button" class="chip" id="chipCpr" onclick="quickAid('Person unconscious not breathing CPR')">CPR</button>
+        <button type="button" class="chip" id="chipSnake" onclick="quickAid('Snakebite first aid')">Snakebite</button>
+        <button type="button" class="chip" id="chipQuake" onclick="quickAid('Earthquake safety steps')">Earthquake</button>
+        <button type="button" class="chip" id="chipElec" onclick="quickAid('Electric shock wire')">Electric Shock</button>
       </div>
 
-      <label for="aidQuery">Describe emergency (English or Hinglish)</label>
+      <label for="aidQuery" id="lblAidQuery">Describe emergency (English or Hinglish)</label>
       <input id="aidQuery" placeholder="e.g., haath jal gaya kya karein / someone choking" onkeydown="if(event.key==='Enter')askAid()">
       <button class="btn btn-full" id="aidBtn" onclick="askAid()">GET EMERGENCY STEPS</button>
       <div id="aidResult"></div>
@@ -185,13 +229,368 @@
   </div>
 
   <script>
+    const I18N = {
+      en: {
+        portalSub: 'CITIZEN PORTAL',
+        meshActive: 'MESH CONNECTED',
+        meshReconn: 'RECONNECTING...',
+        tabSos: 'Send SOS',
+        tabAid: 'Offline First-Aid AI',
+        whistleOff: 'SOS RESCUE WHISTLE (MORSE 3000Hz)',
+        whistleOn: 'WHISTLE ACTIVE — TAP TO STOP',
+        homingTitle: 'RESCUE TEAM LOCATING YOUR PHONE',
+        homingSub: 'Keep your phone visible. Tap anywhere on this screen to silence the whistle.',
+        homingBtn: 'TAP TO SILENCE',
+        activeSos: 'Your Active SOS',
+        step1: '1. SENT',
+        step2: '2. DISPATCHED',
+        step3: '3. RESCUED',
+        statusOpen: 'SENT / AWAITING DISPATCH',
+        statusDispatched: 'RESCUE TEAM EN ROUTE',
+        statusResolved: 'RESCUED / RESOLVED',
+        batLabel: 'Phone Battery Telemetry',
+        batLow: 'LOW BATTERY',
+        chatHead: 'RESPONDER CHAT (1-TO-1)',
+        chatEmpty: 'No messages yet. Responders can message you here.',
+        chatPh: 'Reply to rescue team...',
+        chatSend: 'Send',
+        sosHeading: 'Emergency Distress Signal',
+        autoTriage: 'AUTO-TRIAGE',
+        catSelect: 'Select Emergency Category',
+        catMedical: 'Medical',
+        catMedicalSub: 'Injury, bleeding, breathing',
+        catTrapped: 'Trapped',
+        catTrappedSub: 'Debris, collapse, blocked',
+        catFire: 'Fire',
+        catFireSub: 'Flames, smoke, gas leak',
+        catFood: 'Food / Water',
+        catFoodSub: 'Supplies, shelter, headcount',
+        headcount: 'People Needing Help (Headcount)',
+        location: 'Location / Landmark *',
+        locationPh: 'e.g., Block B, Near Main Stairwell',
+        name: 'Your Name (Optional)',
+        namePh: 'e.g., Rahul Sharma',
+        details: 'What happened? (Used for AI Triage)',
+        detailsPh: 'e.g., Heavy bleeding on arm, 2 people here...',
+        submitBtn: 'SEND EMERGENCY SOS',
+        errLocation: 'Please enter your location or landmark first.',
+        sosSent: 'SOS transmitted to Command Center! Keep this screen open for rescue updates.',
+        sosError: 'Could not transmit SOS. Please try again.',
+        connErr: 'Connection hiccup — please retry.',
+        rateWait: s => `Please wait ${s}s before sending another SOS.`,
+        rateReady: 'You can submit another SOS now if still needed.',
+        aidHeading: 'Offline First-Aid & Disaster Guide',
+        zeroNet: 'ZERO INTERNET',
+        aidSub: 'Instant verified NDMA/Red Cross action cards paired with local AI situational guidance.',
+        chipBleed: 'Bleeding',
+        chipBurns: 'Burns',
+        chipCpr: 'CPR',
+        chipSnake: 'Snakebite',
+        chipQuake: 'Earthquake',
+        chipElec: 'Electric Shock',
+        aidQuery: 'Describe emergency (English or Hinglish)',
+        aidQueryPh: 'e.g., haath jal gaya kya karein / someone choking',
+        aidBtn: 'GET EMERGENCY STEPS',
+        aidLoading: 'Analyzing Offline Protocol...',
+        aidChecking: 'Checking verified offline protocols & local AI...',
+        protoTitle: 'Verified NDMA Protocol',
+        avoid: 'AVOID:',
+        aiTitle: 'Local AI Situational Advice',
+        noMatchTitle: 'Offline Safety Notice',
+        noMatchBody: 'No exact protocol matched. Stay calm, move to a safe area, and submit an SOS ticket with your exact location.'
+      },
+      hi: {
+        portalSub: 'नागरिक पोर्टल',
+        meshActive: 'मेश जुड़ा हुआ है',
+        meshReconn: 'पुनः जुड़ रहा है...',
+        tabSos: 'SOS भेजें',
+        tabAid: 'ऑफलाइन प्राथमिक उपचार AI',
+        whistleOff: 'SOS बचाव सीटी (मोर्स 3000Hz)',
+        whistleOn: 'सीटी चालू है — रोकने के लिए टैप करें',
+        homingTitle: 'बचाव दल आपका फोन ढूंढ रहा है',
+        homingSub: 'अपना फोन सामने रखें। सीटी बंद करने के लिए स्क्रीन पर कहीं भी टैप करें।',
+        homingBtn: 'बंद करने के लिए टैप करें',
+        activeSos: 'आपका सक्रिय SOS',
+        step1: '1. भेजा गया',
+        step2: '2. टीम रवाना',
+        step3: '3. सुरक्षित',
+        statusOpen: 'भेजा गया / प्रतीक्षारत',
+        statusDispatched: 'बचाव दल रास्ते में है',
+        statusResolved: 'बचाया गया / पूर्ण',
+        batLabel: 'फोन बैटरी टेलीमेट्री',
+        batLow: 'कम बैटरी',
+        chatHead: 'बचाव दल चैट (1-TO-1)',
+        chatEmpty: 'अभी कोई संदेश नहीं है। बचाव दल आपको यहां संदेश भेज सकता है।',
+        chatPh: 'बचाव दल को उत्तर दें...',
+        chatSend: 'भेजें',
+        sosHeading: 'आपातकालीन संकट संकेत',
+        autoTriage: 'ऑटो-ट्रायज',
+        catSelect: 'आपातकाल श्रेणी चुनें',
+        catMedical: 'चिकित्सा (Medical)',
+        catMedicalSub: 'चोट, खून बहना, सांस',
+        catTrapped: 'फंसे हुए (Trapped)',
+        catTrappedSub: 'मलबा, रास्ता बंद',
+        catFire: 'आग (Fire)',
+        catFireSub: 'आग, धुआं, गैस रिसाव',
+        catFood: 'भोजन / पानी',
+        catFoodSub: 'राहत सामग्री, आश्रय',
+        headcount: 'मदद की जरूरत वाले लोग (संख्या)',
+        location: 'स्थान / पहचान चिह्न *',
+        locationPh: 'जैसे: ब्लॉक B, मुख्य सीढ़ी के पास',
+        name: 'आपका नाम (वैकल्पिक)',
+        namePh: 'जैसे: राहुल शर्मा',
+        details: 'क्या हुआ? (AI प्राथमिकता के लिए)',
+        detailsPh: 'जैसे: हाथ से तेज खून बह रहा है, 2 लोग हैं...',
+        submitBtn: 'आपातकालीन SOS भेजें',
+        errLocation: 'कृपया पहले अपना स्थान दर्ज करें।',
+        sosSent: 'SOS कमांड सेंटर को भेज दिया गया है! अपडेट के लिए यह पेज खुला रखें।',
+        sosError: 'SOS भेजा नहीं जा सका। कृपया पुनः प्रयास करें।',
+        connErr: 'कनेक्शन में समस्या — कृपया पुनः प्रयास करें।',
+        rateWait: s => `अगला SOS भेजने से पहले कृपया ${s} सेकंड प्रतीक्षा करें।`,
+        rateReady: 'आवश्यक होने पर अब आप नया SOS भेज सकते हैं।',
+        aidHeading: 'ऑफलाइन प्राथमिक उपचार और आपदा गाइड',
+        zeroNet: 'बिना इंटरनेट',
+        aidSub: 'सत्यापित NDMA/रेड क्रॉस प्रोटोकॉल और स्थानीय AI मार्गदर्शन।',
+        chipBleed: 'खून बहना',
+        chipBurns: 'जलना',
+        chipCpr: 'सीपीआर (CPR)',
+        chipSnake: 'सांप काटना',
+        chipQuake: 'भूकंप',
+        chipElec: 'बिजली का झटका',
+        aidQuery: 'आपातकाल बताएं (हिंदी, हिंग्लिश या अंग्रेजी)',
+        aidQueryPh: 'जैसे: हाथ जल गया क्या करें / सांस रुक रही है',
+        aidBtn: 'आपातकालीन उपाय देखें',
+        aidLoading: 'ऑफलाइन प्रोटोकॉल जांचा जा रहा है...',
+        aidChecking: 'सत्यापित ऑफलाइन प्रोटोकॉल और स्थानीय AI की जांच जारी है...',
+        protoTitle: 'सत्यापित NDMA प्रोटोकॉल',
+        avoid: 'सावधानी (न करें):',
+        aiTitle: 'स्थानीय AI स्थितिजन्य सलाह',
+        noMatchTitle: 'ऑफलाइन सुरक्षा सूचना',
+        noMatchBody: 'कोई सटीक प्रोटोकॉल नहीं मिला। शांत रहें, सुरक्षित स्थान पर जाएं और अपने सटीक स्थान के साथ SOS भेजें।'
+      }
+    };
+
+    let currentLang = localStorage.getItem('sos_lang') === 'hi' ? 'hi' : 'en';
     let selectedCat = 'Medical';
+    let selectedHeadcount = '1';
     let myTicketId = Number(localStorage.getItem('sos_ticket_id') || 0);
+    let lastMyTicket = null;
+    let lastAidData = null;
     let rateTimer = null;
     let aidLoading = false;
 
+    // WebSocket state
+    let ws = null;
+    let wsConnected = false;
+    let reconnectDelay = 1500;
+
+    // Battery telemetry state
+    let currentBattery = null;
+    let currentCharging = null;
+
+    // Web Audio SOS Whistle state
+    let whistleActive = false;
+    let whistleCtx = null;
+    let whistleLoopTimer = null;
+    let whistleNodes = [];
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+    }
+
     function esc(s) {
       return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function setWsStatus(connected) {
+      wsConnected = connected;
+      const dot = document.getElementById('wsDot');
+      const pill = document.getElementById('connPill');
+      const lbl = document.getElementById('lblMeshActive');
+      dot.className = connected ? 'dot' : 'dot alert';
+      pill.className = connected ? 'pill live' : 'pill warn';
+      lbl.textContent = connected ? t('meshActive') : t('meshReconn');
+    }
+
+    function toggleLang() {
+      currentLang = currentLang === 'en' ? 'hi' : 'en';
+      localStorage.setItem('sos_lang', currentLang);
+      applyLanguage();
+    }
+
+    function applyLanguage() {
+      document.getElementById('langToggle').textContent = currentLang === 'en' ? 'EN | हिंदी' : 'हिंदी | EN';
+      document.getElementById('lblPortalSub').textContent = t('portalSub');
+      document.getElementById('lblMeshActive').textContent = wsConnected ? t('meshActive') : t('meshReconn');
+      document.getElementById('lblTabSos').textContent = t('tabSos');
+      document.getElementById('lblTabAid').textContent = t('tabAid');
+      document.getElementById('whistleLabel').textContent = whistleActive ? t('whistleOn') : t('whistleOff');
+      document.getElementById('lblHomingTitle').textContent = t('homingTitle');
+      document.getElementById('lblHomingSub').textContent = t('homingSub');
+      document.getElementById('lblHomingBtn').textContent = t('homingBtn');
+      document.getElementById('lblActiveSos').textContent = t('activeSos');
+      document.getElementById('lblChatHead').textContent = t('chatHead');
+      document.getElementById('victimChatInput').placeholder = t('chatPh');
+      document.getElementById('lblChatSend').textContent = t('chatSend');
+      document.getElementById('lblSosHeading').textContent = t('sosHeading');
+      document.getElementById('lblAutoTriage').textContent = t('autoTriage');
+      document.getElementById('lblCatSelect').textContent = t('catSelect');
+      document.getElementById('lblCatMedical').textContent = t('catMedical');
+      document.getElementById('lblCatMedicalSub').textContent = t('catMedicalSub');
+      document.getElementById('lblCatTrapped').textContent = t('catTrapped');
+      document.getElementById('lblCatTrappedSub').textContent = t('catTrappedSub');
+      document.getElementById('lblCatFire').textContent = t('catFire');
+      document.getElementById('lblCatFireSub').textContent = t('catFireSub');
+      document.getElementById('lblCatFood').textContent = t('catFood');
+      document.getElementById('lblCatFoodSub').textContent = t('catFoodSub');
+      document.getElementById('lblHeadcount').textContent = t('headcount');
+      document.getElementById('lblLocation').textContent = t('location');
+      document.getElementById('location').placeholder = t('locationPh');
+      document.getElementById('lblName').textContent = t('name');
+      document.getElementById('name').placeholder = t('namePh');
+      document.getElementById('lblDetails').textContent = t('details');
+      document.getElementById('details').placeholder = t('detailsPh');
+      document.getElementById('lblSubmitBtn').textContent = t('submitBtn');
+      document.getElementById('lblAidHeading').textContent = t('aidHeading');
+      document.getElementById('lblZeroNet').textContent = t('zeroNet');
+      document.getElementById('lblAidSub').textContent = t('aidSub');
+      document.getElementById('chipBleed').textContent = t('chipBleed');
+      document.getElementById('chipBurns').textContent = t('chipBurns');
+      document.getElementById('chipCpr').textContent = t('chipCpr');
+      document.getElementById('chipSnake').textContent = t('chipSnake');
+      document.getElementById('chipQuake').textContent = t('chipQuake');
+      document.getElementById('chipElec').textContent = t('chipElec');
+      document.getElementById('lblAidQuery').textContent = t('aidQuery');
+      document.getElementById('aidQuery').placeholder = t('aidQueryPh');
+      if (!aidLoading) document.getElementById('aidBtn').textContent = t('aidBtn');
+      if (lastMyTicket) renderMyTicket(lastMyTicket);
+      if (lastAidData) renderAidResult(lastAidData);
+    }
+
+    // --- Web Audio API Morse SOS Whistle (3000 Hz) ---
+    function primeAudioContext() {
+      try {
+        if (!whistleCtx) {
+          whistleCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (whistleCtx.state === 'suspended') {
+          whistleCtx.resume();
+        }
+      } catch (e) {}
+    }
+
+    ['pointerdown', 'touchstart', 'click'].forEach(evt => {
+      window.addEventListener(evt, primeAudioContext, { once: true, passive: true });
+    });
+
+    function stopWhistleAudio() {
+      if (whistleLoopTimer) {
+        clearTimeout(whistleLoopTimer);
+        whistleLoopTimer = null;
+      }
+      whistleNodes.forEach(n => {
+        try { n.stop(); } catch (e) {}
+        try { n.disconnect(); } catch (e) {}
+      });
+      whistleNodes = [];
+    }
+
+    function scheduleMorseCycle() {
+      if (!whistleActive || !whistleCtx) return;
+      const pattern = [
+        0.15, 0.12, 0.15, 0.12, 0.15, 0.28,
+        0.45, 0.12, 0.45, 0.12, 0.45, 0.28,
+        0.15, 0.12, 0.15, 0.12, 0.15, 1.20
+      ];
+      let offset = whistleCtx.currentTime + 0.02;
+      let totalDur = 0;
+
+      for (let i = 0; i < pattern.length; i += 2) {
+        const onDur = pattern[i];
+        const gapDur = pattern[i + 1] || 0.12;
+        const osc = whistleCtx.createOscillator();
+        const gain = whistleCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(3000, offset);
+        gain.gain.setValueAtTime(0.001, offset);
+        gain.gain.exponentialRampToValueAtTime(0.45, offset + 0.015);
+        gain.gain.setValueAtTime(0.45, offset + onDur - 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, offset + onDur);
+        osc.connect(gain);
+        gain.connect(whistleCtx.destination);
+        osc.start(offset);
+        osc.stop(offset + onDur);
+        whistleNodes.push(osc);
+        offset += onDur + gapDur;
+        totalDur += onDur + gapDur;
+      }
+
+      whistleLoopTimer = setTimeout(() => {
+        whistleNodes = [];
+        scheduleMorseCycle();
+      }, Math.round(totalDur * 1000));
+    }
+
+    async function startWhistle() {
+      primeAudioContext();
+      if (whistleCtx && whistleCtx.state === 'suspended') {
+        try { await whistleCtx.resume(); } catch (e) {}
+      }
+      if (whistleActive) return;
+      whistleActive = true;
+      document.getElementById('whistleBtn').classList.add('active');
+      document.getElementById('whistleLabel').textContent = t('whistleOn');
+      scheduleMorseCycle();
+    }
+
+    function stopWhistle() {
+      whistleActive = false;
+      stopWhistleAudio();
+      document.getElementById('whistleBtn').classList.remove('active');
+      document.getElementById('whistleLabel').textContent = t('whistleOff');
+    }
+
+    function toggleWhistle() {
+      if (whistleActive) stopWhistle();
+      else startWhistle();
+    }
+
+    function silenceRemoteHoming() {
+      document.getElementById('homingOverlay').classList.remove('show');
+      stopWhistle();
+    }
+
+    // --- Passive Battery Telemetry ---
+    function sendTelemetry() {
+      if (!ws || ws.readyState !== WebSocket.OPEN || currentBattery === null) return;
+      ws.send(JSON.stringify({
+        type: 'telemetry',
+        battery: currentBattery,
+        charging: currentCharging,
+        ticket_id: myTicketId || null
+      }));
+    }
+
+    async function initBatteryTelemetry() {
+      if (!navigator.getBattery) return;
+      try {
+        const bat = await navigator.getBattery();
+        const updateBat = () => {
+          currentBattery = Math.round(bat.level * 100);
+          currentCharging = Boolean(bat.charging);
+          sendTelemetry();
+        };
+        updateBat();
+        bat.addEventListener('levelchange', updateBat);
+        bat.addEventListener('chargingchange', updateBat);
+        setInterval(sendTelemetry, 30000);
+      } catch (e) {}
+    }
+
+    function pickHeadcount(el, hc) {
+      selectedHeadcount = hc;
+      document.querySelectorAll('#hcChips .seg-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
     }
 
     function formatAiText(raw) {
@@ -220,11 +619,11 @@
       return out || '<p>Stay calm and follow the verified protocol above.</p>';
     }
 
-    function showTab(t) {
-      document.getElementById('panelSos').style.display = t === 'sos' ? 'block' : 'none';
-      document.getElementById('panelAid').style.display = t === 'aid' ? 'block' : 'none';
-      document.getElementById('tabSos').className = t === 'sos' ? 'btn btn-red' : 'btn btn-ghost';
-      document.getElementById('tabAid').className = t === 'aid' ? 'btn' : 'btn btn-ghost';
+    function showTab(tab) {
+      document.getElementById('panelSos').style.display = tab === 'sos' ? 'block' : 'none';
+      document.getElementById('panelAid').style.display = tab === 'aid' ? 'block' : 'none';
+      document.getElementById('tabSos').className = tab === 'sos' ? 'btn btn-red' : 'btn btn-ghost';
+      document.getElementById('tabAid').className = tab === 'aid' ? 'btn' : 'btn btn-ghost';
     }
 
     function pickCat(el, cat) {
@@ -239,31 +638,77 @@
       el.className = 'inline-msg show ' + kind;
     }
 
-    function renderMyTicket(t) {
-      if (!t || t.id !== myTicketId) return;
+    function renderVictimChat(messages) {
+      const list = document.getElementById('victimChatList');
+      if (!messages || !messages.length) {
+        list.innerHTML = `<div class="meta">${esc(t('chatEmpty'))}</div>`;
+        return;
+      }
+      list.innerHTML = messages.map(m => {
+        const who = m.sender === 'victim' ? 'YOU' : m.sender.toUpperCase();
+        return `<div class="chat-msg from-${esc(m.sender)}">
+          <div class="chat-meta">${esc(who)} &bull; ${esc(m.time)}</div>
+          <div>${esc(m.text)}</div>
+        </div>`;
+      }).join('');
+      list.scrollTop = list.scrollHeight;
+    }
+
+    async function sendVictimChat() {
+      if (!myTicketId) return;
+      const inp = document.getElementById('victimChatInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      try {
+        await fetch(`/api/sos/${myTicketId}/message`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({sender: 'victim', text})
+        });
+      } catch (e) {}
+    }
+
+    function renderMyTicket(tk) {
+      if (!tk || tk.id !== myTicketId) return;
+      lastMyTicket = tk;
       const box = document.getElementById('myTicketBox');
       const st = document.getElementById('myStatus');
       box.style.display = 'block';
 
       const statusMap = {
-        OPEN: { label: 'SENT / AWAITING DISPATCH', cls: 'b-open' },
-        DISPATCHED: { label: 'RESCUE TEAM EN ROUTE', cls: 'b-dispatched' },
-        RESOLVED: { label: 'RESCUED / RESOLVED', cls: 'b-resolved' }
+        OPEN: { label: t('statusOpen'), cls: 'b-open' },
+        DISPATCHED: { label: t('statusDispatched'), cls: 'b-dispatched' },
+        RESOLVED: { label: t('statusResolved'), cls: 'b-resolved' }
       };
-      const meta = statusMap[t.status] || { label: t.status, cls: 'b-open' };
+      const meta = statusMap[tk.status] || { label: tk.status, cls: 'b-open' };
       st.textContent = meta.label;
       st.className = 'badge ' + meta.cls;
 
       document.getElementById('myDetails').innerHTML =
-        `Ticket <b>#${t.id}</b> &bull; <b>${esc(t.priority)}</b> &bull; ${esc(t.category)} at <b>${esc(t.location)}</b> (${esc(t.time)})`;
+        `#${tk.id} &bull; <b>${esc(tk.priority)}</b> &bull; ${esc(tk.category)} (${esc(tk.headcount || '1')}) &bull; <b>${esc(tk.location)}</b> (${esc(tk.time)})`;
+
+      const batLine = document.getElementById('myBatteryLine');
+      if (typeof tk.battery === 'number') {
+        const low = tk.battery < 20 ? ` • ${t('batLow')}` : '';
+        batLine.textContent = `${t('batLabel')}: ${tk.battery}%${tk.charging ? ' ⚡' : ''}${low}`;
+        batLine.style.color = tk.battery < 20 ? 'var(--red)' : 'var(--muted)';
+      } else {
+        batLine.textContent = '';
+      }
 
       const s1 = document.getElementById('stepSent');
       const s2 = document.getElementById('stepDispatched');
       const s3 = document.getElementById('stepRescued');
+      s1.textContent = t('step1');
+      s2.textContent = t('step2');
+      s3.textContent = t('step3');
 
-      s1.className = 'step ' + (t.status === 'OPEN' ? 'current open-step' : 'done');
-      s2.className = 'step ' + (t.status === 'DISPATCHED' ? 'current' : (t.status === 'RESOLVED' ? 'done' : ''));
-      s3.className = 'step ' + (t.status === 'RESOLVED' ? 'done' : '');
+      s1.className = 'step ' + (tk.status === 'OPEN' ? 'current open-step' : 'done');
+      s2.className = 'step ' + (tk.status === 'DISPATCHED' ? 'current' : (tk.status === 'RESOLVED' ? 'done' : ''));
+      s3.className = 'step ' + (tk.status === 'RESOLVED' ? 'done' : '');
+
+      renderVictimChat(tk.messages || []);
     }
 
     function showBanner(data) {
@@ -277,15 +722,15 @@
     function startRateCountdown(seconds) {
       if (rateTimer) clearInterval(rateTimer);
       let left = Number(seconds) || 15;
-      showSosMsg(`Please wait ${left}s before sending another SOS.`, 'warn');
+      showSosMsg(t('rateWait')(left), 'warn');
       rateTimer = setInterval(() => {
         left -= 1;
         if (left <= 0) {
           clearInterval(rateTimer);
           rateTimer = null;
-          showSosMsg('You can submit another SOS now if still needed.', 'ok');
+          showSosMsg(t('rateReady'), 'ok');
         } else {
-          showSosMsg(`Please wait ${left}s before sending another SOS.`, 'warn');
+          showSosMsg(t('rateWait')(left), 'warn');
         }
       }, 1000);
     }
@@ -293,7 +738,7 @@
     async function submitSOS() {
       const location = document.getElementById('location').value.trim();
       if (!location) {
-        showSosMsg('Please enter your exact location first.', 'err');
+        showSosMsg(t('errLocation'), 'err');
         return;
       }
       const btn = document.getElementById('sosSubmitBtn');
@@ -303,7 +748,10 @@
           name: document.getElementById('name').value.trim(),
           location,
           category: selectedCat,
-          details: document.getElementById('details').value.trim()
+          details: document.getElementById('details').value.trim(),
+          headcount: selectedHeadcount,
+          battery: currentBattery,
+          charging: currentCharging
         };
         const res = await fetch('/api/sos', {
           method: 'POST',
@@ -320,13 +768,14 @@
           myTicketId = data.ticket.id;
           localStorage.setItem('sos_ticket_id', myTicketId);
           renderMyTicket(data.ticket);
-          showSosMsg('SOS transmitted to Command Center! Keep this screen open for rescue updates.', 'ok');
+          sendTelemetry();
+          showSosMsg(t('sosSent'), 'ok');
           document.getElementById('details').value = '';
         } else {
-          showSosMsg(data.error || 'Could not transmit SOS. Please try again.', 'err');
+          showSosMsg(data.error || t('sosError'), 'err');
         }
       } catch (e) {
-        showSosMsg('Connection hiccup — please retry.', 'err');
+        showSosMsg(t('connErr'), 'err');
       } finally {
         btn.disabled = false;
       }
@@ -336,6 +785,47 @@
       if (aidLoading) return;
       document.getElementById('aidQuery').value = q;
       askAid();
+    }
+
+    function renderAidResult(data) {
+      lastAidData = data;
+      const out = document.getElementById('aidResult');
+      let html = '';
+      if (data.protocol) {
+        const p = data.protocol;
+        const useHi = currentLang === 'hi';
+        const title = (useHi && p.title_hi) ? p.title_hi : p.title;
+        const steps = (useHi && p.steps_hi && p.steps_hi.length) ? p.steps_hi : p.steps;
+        const donts = (useHi && p.donts_hi && p.donts_hi.length) ? p.donts_hi : p.donts;
+        html += `<div class="protocol-box">
+          <h3>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <span>${esc(t('protoTitle'))}: ${esc(title)}</span>
+          </h3>
+          <ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+          <div class="donts"><strong>${esc(t('avoid'))}</strong> ${donts.map(esc).join(' &bull; ')}</div>
+        </div>`;
+      }
+      if (data.ai_reply) {
+        html += `<div class="ai-box">
+          <div class="ai-box-title">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a4 4 0 0 1 4 4v2h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2V6a4 4 0 0 1 4-4z"></path>
+            </svg>
+            <span>${esc(t('aiTitle'))}</span>
+          </div>
+          ${formatAiText(data.ai_reply)}
+        </div>`;
+      } else if (!data.protocol) {
+        html += `<div class="ai-box">
+          <div class="ai-box-title"><span>${esc(t('noMatchTitle'))}</span></div>
+          <p>${esc(t('noMatchBody'))}</p>
+        </div>`;
+      }
+      out.innerHTML = html;
     }
 
     async function askAid() {
@@ -349,63 +839,38 @@
 
       aidLoading = true;
       btn.disabled = true;
-      btn.textContent = 'Analyzing Offline Protocol...';
+      btn.textContent = t('aidLoading');
       chips.forEach(c => { c.disabled = true; });
-      out.innerHTML = '<p class="meta" style="margin-top:12px;">Checking verified offline protocols &amp; local AI...</p>';
+      out.innerHTML = `<p class="meta" style="margin-top:12px;">${esc(t('aidChecking'))}</p>`;
 
       try {
         const res = await fetch('/api/firstaid', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({query: q})
+          body: JSON.stringify({query: q, lang: currentLang})
         });
         const data = await res.json();
-        let html = '';
-        if (data.protocol) {
-          const p = data.protocol;
-          html += `<div class="protocol-box">
-            <h3>
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                <polyline points="22 4 12 14.01 9 11.01"></polyline>
-              </svg>
-              <span>Verified NDMA Protocol: ${esc(p.title)}</span>
-            </h3>
-            <ol>${p.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
-            <div class="donts"><strong>AVOID:</strong> ${p.donts.map(esc).join(' &bull; ')}</div>
-          </div>`;
-        }
-        if (data.ai_reply) {
-          html += `<div class="ai-box">
-            <div class="ai-box-title">
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 2a4 4 0 0 1 4 4v2h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2V6a4 4 0 0 1 4-4z"></path>
-              </svg>
-              <span>Local AI Situational Advice</span>
-            </div>
-            ${formatAiText(data.ai_reply)}
-          </div>`;
-        } else if (!data.protocol) {
-          html += `<div class="ai-box">
-            <div class="ai-box-title"><span>Offline Safety Notice</span></div>
-            <p>No exact protocol matched. Stay calm, move to a safe area, and submit an SOS ticket with your exact location.</p>
-          </div>`;
-        }
-        out.innerHTML = html;
+        renderAidResult(data);
       } catch (e) {
-        out.innerHTML = '<p class="meta" style="margin-top:12px;">Connection hiccup — please try again.</p>';
+        out.innerHTML = `<p class="meta" style="margin-top:12px;">${esc(t('connErr'))}</p>`;
       } finally {
         aidLoading = false;
         btn.disabled = false;
-        btn.textContent = 'GET EMERGENCY STEPS';
+        btn.textContent = t('aidBtn');
         chips.forEach(c => { c.disabled = false; });
       }
     }
 
     function applyState(state) {
       showBanner(state.broadcast);
-      const mine = (state.tickets || []).find(t => t.id === myTicketId);
-      if (mine) renderMyTicket(mine);
+      const mine = (state.tickets || []).find(tk => tk.id === myTicketId);
+      if (mine) {
+        renderMyTicket(mine);
+        if (mine.ringing) {
+          document.getElementById('homingOverlay').classList.add('show');
+          startWhistle();
+        }
+      }
     }
 
     async function hydrateState() {
@@ -416,25 +881,57 @@
     }
 
     function connectWS() {
-      const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+      ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+      ws.onopen = () => {
+        setWsStatus(true);
+        reconnectDelay = 1500;
+        hydrateState();
+        sendTelemetry();
+      };
       ws.onmessage = ev => {
         const msg = JSON.parse(ev.data);
         if (msg.type === 'init') {
           applyState(msg);
         } else if (msg.type === 'update_sos') {
           renderMyTicket(msg.ticket);
+        } else if (msg.type === 'ticket_message') {
+          if (msg.ticket_id === myTicketId && lastMyTicket) {
+            lastMyTicket.messages = lastMyTicket.messages || [];
+            if (!lastMyTicket.messages.some(m => m.id === msg.message.id)) {
+              lastMyTicket.messages.push(msg.message);
+            }
+            renderVictimChat(lastMyTicket.messages);
+          }
+        } else if (msg.type === 'ring_beacon') {
+          if (msg.ticket_id === myTicketId) {
+            if (msg.active) {
+              document.getElementById('homingOverlay').classList.add('show');
+              startWhistle();
+            } else {
+              silenceRemoteHoming();
+            }
+          }
         } else if (msg.type === 'broadcast') {
           showBanner(msg.data);
         } else if (msg.type === 'reset') {
           localStorage.removeItem('sos_ticket_id');
           myTicketId = 0;
+          lastMyTicket = null;
+          silenceRemoteHoming();
           document.getElementById('myTicketBox').style.display = 'none';
           showBanner(null);
         }
       };
-      ws.onclose = () => setTimeout(connectWS, 2000);
+      ws.onclose = () => {
+        setWsStatus(false);
+        const delay = reconnectDelay;
+        reconnectDelay = Math.min(5000, reconnectDelay + 1000);
+        setTimeout(connectWS, delay);
+      };
     }
 
+    applyLanguage();
+    initBatteryTelemetry();
     hydrateState();
     connectWS();
   </script>
